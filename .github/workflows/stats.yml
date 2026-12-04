@@ -1,7 +1,7 @@
 name: Stats
 
 # Rebuilds the cards with scripts/build_stats.py and commits them back to main,
-# with the README blocks the script regenerates (project tiles, link chips), but
+# with the README blocks the script regenerates (board slices, expansion chips), but
 # only when something actually changed. See the
 # token-scope note in assets/STYLE.md: the built-in GITHUB_TOKEN sees public
 # repos only, so add a classic PAT as the PROFILE_TOKEN secret to count private

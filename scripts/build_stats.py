@@ -1,25 +1,22 @@
 #!/usr/bin/env python3
-"""Render profile stat cards as SVG in the palette defined by assets/STYLE.md.
+"""Render the profile README's cards as SVG, in the palette from assets/STYLE.md.
 
-Queries the GitHub GraphQL API and writes these files:
-  assets/stats-dark.svg   assets/stats-light.svg
-  assets/langs-dark.svg   assets/langs-light.svg
-  assets/scope-dark.svg   assets/scope-light.svg   contributions as a scope trace
-  assets/logic-dark.svg   assets/logic-light.svg   UART capture spelling MESSAGE
-  assets/focus-dark.svg   assets/focus-light.svg   the FOCUS rows
-  assets/banner-*.svg     the header; NAME decodes in step with the UART strip
-  assets/channels-*.svg   languages and focus side by side, used by the README
-  assets/project-N-*.svg  one tile per pinned (or recent) repo
-  assets/link-*.svg       one chip per entry in LINKS
+The profile is drawn as a circuit board. Queries the GitHub GraphQL API and writes
+a dark and a light variant of each:
 
-It also rewrites the README blocks between <!-- links:start/end --> and
-<!-- projects:start/end --> so repo links follow the data. Previews (OUT_DIR set)
-leave the README alone.
+  assets/banner-*.svg          hero: name, role, tagline, github pill
+  assets/board-rRcC-*.svg      the board, sliced 3x3 so each connector can link
+  assets/chip-N-*.svg          expansion header chips, J5 onward
+  assets/memory-*.svg          memory map (the skills), from MEMORY
+  assets/bom-*.svg             bill of materials (experience), from BOM
+  assets/scope-*.svg           contributions per week as an oscilloscope trace
 
-Set OUT_DIR to write somewhere other than assets/ (handy for previews).
+It also rewrites the README blocks between <!-- board:start/end --> and
+<!-- exp:start/end --> so repo names and links follow the data.
 
 Run locally with:  GH_TOKEN=$(gh auth token) python3 scripts/build_stats.py
-The stats workflow runs the same command on a schedule.
+Set OUT_DIR to write the SVGs somewhere else for a preview; the README is then
+left alone. The stats workflow runs the same command daily.
 
 Token scope decides what the cards show. The default GITHUB_TOKEN in Actions can
 only see public repositories, which hides any work living in private ones. Add a
@@ -30,73 +27,100 @@ private work too.
 import datetime
 import html
 import json
-import re
-import textwrap
 import math
 import os
+import re
 import sys
+import textwrap
 import urllib.request
-from collections import Counter
 
 USER = os.environ.get("GH_USER", "Cereal9")
 TOKEN = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
-OUT = os.environ.get("OUT_DIR") or os.path.join(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")
-
-# Project tiles: how many to show (keep it even, they sit two to a row).
-MAX_PROJECTS = 4
-
-# Link chips under the banner: (file id, label, handle, url). Each chip is its own
-# image so each one can carry its own link. Add rows to add chips, for example:
-#   ("email", "Email", "you@example.com", "mailto:you@example.com"),
-#   ("linkedin", "LinkedIn", "in/cesarreal1", "https://linkedin.com/in/cesarreal1"),
-#   ("resume", "Resume", "PDF, one page", "https://example.com/resume.pdf"),
-# Empty for now: LinkedIn alone repeats the link in the profile sidebar, so chips
-# come back once there are two or three that say something new.
-LINKS = []
-
-README = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                      "README.md")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.environ.get("OUT_DIR") or os.path.join(ROOT, "assets")
+README = os.path.join(ROOT, "README.md")
 RAW = "https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/"
-
-# What the logic-analyzer card's UART line transmits, one 8N1 frame per character.
-# The banner's name lights up letter by letter as these bytes arrive, so keep
-# NAME somewhere inside MESSAGE (any case) for the two to line up.
-NAME = "CESAR REAL"
-MESSAGE = NAME
-BAUD = 115200
-
-# Shared clock for the strip and the banner. Both images start their animations
-# when they load, which on a profile page is the same moment, so matching loop
-# length and reveal fraction keeps the banner letters in step with the cursor.
-LOOP_S = 9          # one full capture, seconds
-REVEAL = 0.62       # fraction of the loop the cursor spends sweeping
-LEAD_BITS, GAP_BITS = 3, 1   # idle bits before the first frame and between frames
+PROFILE = f"https://github.com/{USER}"
 
 MONO = ("ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, "
         "'DejaVu Sans Mono', monospace")
-
 SANS = ("-apple-system, BlinkMacSystemFont, 'Segoe UI', Ubuntu, "
         "Helvetica, Arial, sans-serif")
+
+# ---------------------------------------------------------------------------
+# Content. Everything a visitor reads that doesn't come from the API lives here.
+# ---------------------------------------------------------------------------
+
+NAME = "CESAR REAL"
+ROLE = "DEVELOPER · EMBEDDED · FIRMWARE"
+TAGLINE = ("Register-level C, no HAL, no external libraries. "
+           "The protocol layers underneath, by hand.")
+
+# Connectors J1-J4 show the pinned repos. A repo's GitHub description is usually
+# a sentence, too long for a connector, so give each a short line here; repos not
+# listed fall back to their clipped description.
+BLURBS = {
+    "STM32L4": "bare-metal L432KC, own Makefile",
+    "CSCE-327-Linux-Programming": "threads, sockets, HTTP proxy",
+    "ELEC-200-Digital-Logic": "Quartus, gates to modules",
+    "CSCE-320-Computer-Architecture": "MIPS at the lowest level",
+}
+
+# The expansion header: up to EXTRA_REPOS more public repos (most recently pushed,
+# not already on J1-J4), then these fixed links. Numbered from J5 in order.
+EXTRA_REPOS = 2
+LINKS = [
+    ("ALL REPOS", "github/cereal9", f"https://github.com/{USER}?tab=repositories"),
+    ("LINKEDIN", "in/cesarreal1", "https://linkedin.com/in/cesarreal1"),
+]
+
+# Memory map sections: (name, address, weight, skills, detail). Weight sets the
+# segment's share of the bar; a None name is an unlabeled gap.
+MEMORY = [
+    (".text", "0x0800_0000", 4.0, "C · ASM · C++", "STM32, Cortex-M, register level"),
+    (".rodata", "0x0802_4000", 2.4, "I2C · SPI · USART", "hand-built"),
+    (None, None, 0.4, None, None),
+    (".data", "0x2000_0000", 2.6, "VHDL · Linux", "Quartus, Vivado, Buildroot"),
+    (".bss", "0x2000_A000", 2.2, "Python · Bash", "GCC, Make, IAR, J-Link"),
+]
+
+# Bill of materials: (ref, value, description, current). The current part gets
+# the amber reference.
+BOM = [
+    ("U2", "Phase 3D · 2026 →",
+     "Engineering intern, Chicago IL. Non-blocking bare-metal STM32; concurrent "
+     "I2C, USART, SPI state machines from scratch.", True),
+    ("U3", "TBR Electronics · 2025",
+     "Electronics technician, Romeoville IL. Signal integrity on 50+ assemblies, "
+     "+20% test pass rate, ITAR prototypes.", False),
+    ("U4", "North Central College",
+     "BS Computer Engineering, mathematics minor.", False),
+]
+
+# ---------------------------------------------------------------------------
+# Palette. Light values mirror the dark ones role for role.
+# ---------------------------------------------------------------------------
 
 THEMES = {
     "dark": {
         "bg": "#0D1117", "border": "#21262D", "title": "#00B4D8",
-        "text": "#C9D1D9", "muted": "#8B949E", "track": "#161B22",
-        "ramp": ["#00B4D8", "#48CAE4", "#0077B6", "#90E0EF", "#023E8A"],
-        "screen": "#0A0E13", "grid": "#1B2530", "axis": "#2B3A4A",
-        "trace": "#48CAE4", "beam": "#E0F7FC", "glow": 0.75,
-        "hot": "#FFB020",
+        "text": "#C9D1D9", "bright": "#E6EDF3", "muted": "#8B949E", "dim": "#6E7681",
+        "track": "#161B22", "screen": "#0A0E13", "grid": "#1B2530", "axis": "#2B3A4A",
+        "trace": "#48CAE4", "beam": "#E0F7FC", "glow": 0.75, "hot": "#FFB020",
+        "copper": "#00B4D8", "dots": 0.10,
     },
     "light": {
         "bg": "#FFFFFF", "border": "#D0D7DE", "title": "#0077B6",
-        "text": "#1F2328", "muted": "#57606A", "track": "#F6F8FA",
-        "ramp": ["#0077B6", "#00B4D8", "#023E8A", "#48CAE4", "#0096C7"],
-        "screen": "#F6F8FA", "grid": "#E3E8EE", "axis": "#C5CED8",
-        "trace": "#0077B6", "beam": "#023E8A", "glow": 0.25,
-        "hot": "#B45309",
+        "text": "#1F2328", "bright": "#1F2328", "muted": "#57606A", "dim": "#6E7681",
+        "track": "#F6F8FA", "screen": "#F6F8FA", "grid": "#DCE3EA", "axis": "#C5CED8",
+        "trace": "#0077B6", "beam": "#023E8A", "glow": 0.25, "hot": "#B45309",
+        "copper": "#0077B6", "dots": 0.13,
     },
 }
+# Memory map segments read the same on either background, so they don't switch.
+SEGMENTS = [("#023E8A", "#E6EDF3"), ("#0077B6", "#E6EDF3"),
+            ("#00B4D8", "#0D1117"), ("#90E0EF", "#0D1117")]
+LANG_SHORT = {"Assembly": "ASM", "JavaScript": "JS", "TypeScript": "TS"}
 
 QUERY = """
 fragment card on Repository {
@@ -153,40 +177,28 @@ def fetch():
 
 
 def pick_projects(user):
-    """Pinned repositories first, in pinned order; if fewer than MAX_PROJECTS are
-    pinned, fill with the most recently pushed public repos. The profile repo
-    itself never shows."""
+    """Pinned repositories first, in pinned order, then the most recently pushed
+    public ones. The profile repo itself never shows."""
     seen, out = {USER.lower()}, []
     for node in user["pinnedItems"]["nodes"] + user["recent"]["nodes"]:
         if node and node["name"].lower() not in seen:
             seen.add(node["name"].lower())
             out.append(node)
-    return out[:MAX_PROJECTS]
+    return out
 
 
 def summarize(user):
-    repos = user["repositories"]
-    langs = Counter()
-    stars = 0
-    for node in repos["nodes"]:
-        stars += node["stargazerCount"]
-        for edge in node["languages"]["edges"]:
-            langs[edge["node"]["name"]] += edge["size"]
     contrib = user["contributionsCollection"]
     weeks = contrib["contributionCalendar"]["weeks"]
     days = [d["contributionCount"] for w in weeks for d in w["contributionDays"]]
+    repos = pick_projects(user)
     return {
         "contributions": contrib["contributionCalendar"]["totalContributions"],
-        "commits": contrib["totalCommitContributions"],
-        "repos": repos["totalCount"],
-        "stars": stars,
-        "prs": user["pullRequests"]["totalCount"],
-        "followers": user["followers"]["totalCount"],
-        "langs": langs,
         "weekly": [sum(d["contributionCount"] for d in w["contributionDays"])
                    for w in weeks][-52:],
         "last7": sum(days[-7:]),
-        "projects": pick_projects(user),
+        "pinned": repos[:4],
+        "extras": repos[4:4 + EXTRA_REPOS],
     }
 
 
@@ -198,134 +210,348 @@ def human(n):
     return str(n)
 
 
-# The small cards sit two to a row under the scope, so each is just under half
-# its width. Every card shares the banner's radius and the scope's header style:
-# an accent channel chip, then the title in uppercase monospace.
-CARD_W, CARD_H, PAD = 490, 170, 28
-
-# Hand-maintained rows for the Current Focus card: (area, detail).
-FOCUS = [
-    ("Firmware", "bare-metal STM32, register level"),
-    ("Protocols", "I2C, SPI, USART from scratch"),
-    ("FPGA", "VHDL, Cyclone V, embedded Linux"),
-    ("Systems", "multithreaded C, thread pools"),
-]
+def ago(stamp):
+    then = datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    days = (datetime.datetime.now(datetime.timezone.utc) - then).days
+    if days < 1:
+        return "today"
+    if days < 30:
+        return f"{days}d ago"
+    if days < 365:
+        return f"{days // 30}mo ago"
+    return f"{days // 365}y ago"
 
 
-def shell(theme, chip, title, width=CARD_W, height=CARD_H, chrome=True):
+def clip(text, width):
+    return text if len(text) <= width else text[:width - 1].rstrip() + "\u2026"
+
+
+def lang_of(repo):
+    name = (repo.get("primaryLanguage") or {}).get("name", "")
+    return LANG_SHORT.get(name, name)
+
+
+def svg_open(w, h, label, view=None):
+    view = view or f"0 0 {w} {h}"
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" '
+            f'viewBox="{view}" role="img" aria-label="{html.escape(label, quote=True)}">')
+
+
+PAD = 28
+
+
+def card_head(theme, chip, title, right, width):
+    """The shared card header: accent chip, uppercase mono title, muted note on
+    the right. Returns SVG lines that belong inside a MONO <g>."""
     t = THEMES[theme]
-    frame = (f'  <rect x="0.75" y="0.75" width="{width - 1.5}" height="{height - 1.5}" '
-             f'rx="14" fill="{t["bg"]}" stroke="{t["border"]}" stroke-width="1.5"/>\n'
-             if chrome else "")
-    return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
-        f'viewBox="0 0 {width} {height}" role="img" aria-label="{title.title()}">\n'
-        + frame +
-        f'  <g font-family="{MONO}" font-size="13">\n'
-        f'    <rect x="{PAD}" y="22" width="40" height="22" rx="4" fill="{t["trace"]}"/>\n'
-        f'    <text x="{PAD + 20}" y="37.5" text-anchor="middle" font-weight="700" '
-        f'fill="{t["bg"]}">{chip}</text>\n'
-        f'    <text x="{PAD + 54}" y="38" font-size="15" font-weight="600" '
-        f'letter-spacing="1" fill="{t["text"]}">{title}</text>\n'
-    )
-
-
-def stats_card(theme, s):
-    t = THEMES[theme]
-    cells = [
-        ("Contributions", s["contributions"]), ("Commits", s["commits"]),
-        ("Repositories", s["repos"]), ("Stars", s["stars"]),
-        ("Pull Requests", s["prs"]), ("Followers", s["followers"]),
+    return [
+        f'  <rect x="{PAD}" y="22" width="40" height="22" rx="4" fill="{t["trace"]}"/>',
+        f'  <text x="{PAD + 20}" y="37.5" text-anchor="middle" font-weight="700" '
+        f'fill="{t["bg"]}">{chip}</text>',
+        f'  <text x="{PAD + 54}" y="38" font-size="15" font-weight="600" '
+        f'letter-spacing="1" fill="{t["text"]}">{title}</text>',
+        f'  <text x="{width - PAD}" y="38" text-anchor="end" fill="{t["muted"]}">'
+        f'{html.escape(right)}</text>',
     ]
-    svg = shell(theme, "GH", "GITHUB STATS", height=190)
-    col = (CARD_W - 2 * PAD) / 2
-    for i, (label, value) in enumerate(cells):
-        x = PAD + (i % 2) * col
-        y = 80 + (i // 2) * 36
-        svg += (
-            f'    <text x="{x:.0f}" y="{y}" font-size="18" font-weight="700" '
-            f'fill="{t["text"]}">{human(value)}</text>\n'
-            f'    <text x="{x:.0f}" y="{y + 15}" font-size="10.5" letter-spacing="0.6" '
-            f'fill="{t["muted"]}">{label.upper()}</text>\n'
-        )
-    return svg + "  </g>\n</svg>\n"
 
 
-def langs_card(theme, s, chrome=True):
+def frame(theme, w, h):
     t = THEMES[theme]
-    total = sum(s["langs"].values()) or 1
-    top = s["langs"].most_common(5)
-    shown = sum(v for _, v in top)
-    rows = [(name, size / total * 100) for name, size in top]
-    if total - shown > 0:
-        rows.append(("Other", (total - shown) / total * 100))
-
-    bar_w = CARD_W - 2 * PAD
-    col = bar_w / 2
-    svg = shell(theme, "CH2", "TOP LANGUAGES", chrome=chrome)
-    svg += (f'    <clipPath id="bar-{theme}"><rect x="{PAD}" y="62" width="{bar_w}" '
-            f'height="8" rx="4"/></clipPath>\n')
-    svg += (f'    <rect x="{PAD}" y="62" width="{bar_w}" height="8" rx="4" '
-            f'fill="{t["track"]}"/>\n    <g clip-path="url(#bar-{theme})">\n')
-
-    offset = float(PAD)
-    for i, (_, pct) in enumerate(rows):
-        seg = bar_w * pct / 100
-        color = t["ramp"][i] if i < len(t["ramp"]) else t["muted"]
-        svg += (f'      <rect x="{offset:.1f}" y="62" width="{seg:.1f}" '
-                f'height="8" fill="{color}"/>\n')
-        offset += seg
-    svg += "    </g>\n"
-
-    for i, (name, pct) in enumerate(rows):
-        x = PAD + (i % 2) * col
-        y = 101 + (i // 2) * 24
-        color = t["ramp"][i] if i < len(t["ramp"]) else t["muted"]
-        label = name if len(name) <= 12 else name[:12]
-        svg += (
-            f'    <rect x="{x:.0f}" y="{y - 9}" width="9" height="9" rx="2" fill="{color}"/>\n'
-            f'    <text x="{x + 17:.0f}" y="{y}" font-weight="600" '
-            f'fill="{t["text"]}">{label}</text>\n'
-            f'    <text x="{x + col - 24:.0f}" y="{y}" text-anchor="end" '
-            f'fill="{t["muted"]}">{pct:.1f}%</text>\n'
-        )
-    return svg + "  </g>\n</svg>\n"
+    return (f'<rect x="0.75" y="0.75" width="{w - 1.5}" height="{h - 1.5}" rx="14" '
+            f'fill="{t["bg"]}" stroke="{t["border"]}" stroke-width="1.5"/>')
 
 
-def focus_card(theme, chrome=True):
+# ---------------------------------------------------------------------------
+# Hero
+# ---------------------------------------------------------------------------
+
+def hero_card(theme):
+    """Name, role and tagline on the page background, github pill at the right."""
     t = THEMES[theme]
-    svg = shell(theme, "CH3", "CURRENT FOCUS", chrome=chrome)
-    for i, (area, detail) in enumerate(FOCUS):
-        y = 77 + i * 24
-        svg += (
-            f'    <rect x="{PAD}" y="{y - 9}" width="9" height="9" rx="2" '
-            f'fill="{t["trace"]}" opacity="{1 - i * 0.2:.1f}"/>\n'
-            f'    <text x="{PAD + 17}" y="{y}" font-weight="600" '
-            f'fill="{t["text"]}">{html.escape(area)}</text>\n'
-            f'    <text x="{PAD + 112}" y="{y}" font-size="12.5" '
-            f'fill="{t["muted"]}">{html.escape(detail)}</text>\n'
-        )
-    return svg + "  </g>\n</svg>\n"
+    W, H = 1000, 150
+    px, py, pw, ph = W - 4 - 158, 104, 158, 30
+    return "\n".join([
+        svg_open(W, H, f"{NAME.title()}, {ROLE.title()}"),
+        "<defs>",
+        '  <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">'
+        '<stop offset="0%" stop-color="#0077B6"/><stop offset="50%" stop-color="#00B4D8"/>'
+        '<stop offset="100%" stop-color="#90E0EF"/></linearGradient>',
+        "</defs>",
+        f'<text x="4" y="46" font-family="{MONO}" font-size="44" font-weight="700" '
+        f'letter-spacing="3" fill="{t["bright"]}">{html.escape(NAME)}</text>',
+        '<rect x="4" y="60" width="88" height="3" rx="1.5" fill="url(#accent)"/>',
+        f'<text x="4" y="92" font-family="{MONO}" font-size="15" letter-spacing="1.6" '
+        f'fill="{t["muted"]}">{html.escape(ROLE)}</text>',
+        f'<text x="4" y="124" font-family="{SANS}" font-size="14.5" fill="{t["dim"]}">'
+        f'{html.escape(TAGLINE)}</text>',
+        f'<rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="15" fill="{t["track"]}" '
+        f'stroke="{t["border"]}"/>',
+        f'<circle cx="{px + 19}" cy="{py + 15}" r="4" fill="{t["hot"]}"/>',
+        f'<text x="{px + 31}" y="{py + 19.8}" font-family="{MONO}" font-size="13.5" '
+        f'textLength="112" lengthAdjust="spacingAndGlyphs" fill="{t["trace"]}">'
+        f'github/{USER.lower()}</text>',
+        "</svg>",
+        "",
+    ])
 
 
-def channels_card(theme, s):
-    """Languages and focus side by side in one frame, so the row lines up exactly
-    with the full-width scope above it. Each half is the chrome-less small card,
-    nested as its own <svg>."""
+# ---------------------------------------------------------------------------
+# Board
+# ---------------------------------------------------------------------------
+
+BOARD_W, BOARD_H = 1000, 420
+# Slice grid: an image carries one link, so the board ships as 3x3 crops of the
+# same drawing and the four corner crops each link to their connector's repo.
+COLS = [(0, 300), (300, 700), (700, 1000)]
+ROWS = [(0, 140), (140, 280), (280, 420)]
+# Connector boxes, J1..J4: top left, top right, bottom left, bottom right.
+CONNECTORS = [(52, 50), (708, 50), (52, 290), (708, 290)]
+CONN_W, CONN_H = 240, 80
+SLICE_OF = {0: (0, 0), 1: (0, 2), 2: (2, 0), 3: (2, 2)}   # connector -> (row, col)
+
+TRACES = [
+    # three traces per connector; the middle one carries the amber pulse
+    ("M422 164 H400 L314 78 H300", "M422 174 H392 L308 90 H300", "M422 184 H384 L302 102 H300"),
+    ("M578 164 H600 L686 78 H700", "M578 174 H608 L692 90 H700", "M578 184 H616 L698 102 H700"),
+    ("M422 256 H400 L314 342 H300", "M422 246 H392 L308 330 H300", "M422 236 H384 L302 318 H300"),
+    ("M578 256 H600 L686 342 H700", "M578 246 H608 L692 330 H700", "M578 236 H616 L698 318 H700"),
+]
+VIAS = [(392, 174), (608, 174), (392, 246), (608, 246)]
+PULSE_BEGIN = ["0s", "-0.6s", "-1.8s", "-1.2s"]   # per connector J1..J4
+CONN_PADS = [(292, (74, 86, 98)), (696, (74, 86, 98)),
+             (292, (314, 326, 338)), (696, (314, 326, 338))]
+
+
+def connector(theme, slot, repo):
     t = THEMES[theme]
-    W = 2 * CARD_W + 20
-    half = W / 2
-    left = langs_card(theme, s, chrome=False).replace("<svg ", '<svg x="10" ', 1)
-    right = focus_card(theme, chrome=False).replace("<svg ", f'<svg x="{half + 10:.0f}" ', 1)
-    return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{CARD_H}" '
-        f'viewBox="0 0 {W} {CARD_H}" role="img" aria-label="Top languages and current focus">\n'
-        f'  <rect x="0.75" y="0.75" width="{W - 1.5}" height="{CARD_H - 1.5}" rx="14" '
-        f'fill="{t["bg"]}" stroke="{t["border"]}" stroke-width="1.5"/>\n'
-        f'  <line x1="{half}" y1="24" x2="{half}" y2="{CARD_H - 24}" stroke="{t["border"]}"/>\n'
-        + left + right + "</svg>\n"
-    )
+    x, y = CONNECTORS[slot]
+    name = repo["name"]
+    blurb = BLURBS.get(name) or clip(re.sub(r"\s+", " ", repo["description"] or ""), 34)
+    meta = f'{lang_of(repo)} · {ago(repo["pushedAt"]).replace(" ago", "")}'.strip(" ·")
+    size = 12.5 if len(name) <= 24 else 11.5
+    return [
+        f'  <rect x="{x + 0.75}" y="{y + 0.75}" width="{CONN_W - 1.5}" '
+        f'height="{CONN_H - 1.5}" rx="8" fill="{t["bg"]}" stroke="{t["axis"]}" '
+        f'stroke-width="1.5"/>',
+        f'  <rect x="{x + 14}" y="{y + 11}" width="24" height="16" rx="4" fill="{t["trace"]}"/>',
+        f'  <text x="{x + 26}" y="{y + 23}" text-anchor="middle" font-size="11" '
+        f'font-weight="700" fill="{t["bg"]}">J{slot + 1}</text>',
+        f'  <text x="{x + 46}" y="{y + 23}" font-size="11" fill="{t["muted"]}">'
+        f'{html.escape(meta)}</text>',
+        f'  <text x="{x + CONN_W - 14}" y="{y + 23}" text-anchor="end" font-size="12" '
+        f'font-weight="700" fill="{t["hot"]}">&#8594;</text>',
+        f'  <text x="{x + 14}" y="{y + 47}" font-size="{size}" font-weight="700" '
+        f'fill="{t["bright"]}">{html.escape(clip(name, 30))}</text>',
+        f'  <text x="{x + 14}" y="{y + 66}" font-size="11" fill="{t["muted"]}">'
+        f'{html.escape(blurb)}</text>',
+    ]
 
+
+def board_svg(theme, repos, view=(0, 0, BOARD_W, BOARD_H), label="Circuit board"):
+    """The whole board, cropped to `view` (x, y, w, h). Every slice draws the
+    full board, so geometry and animation are written once."""
+    t = THEMES[theme]
+    vx, vy, vw, vh = view
+    out = [
+        svg_open(vw, vh, label, f"{vx} {vy} {vw} {vh}"),
+        "<style>@media (prefers-reduced-motion:reduce){.pulse{display:none}}</style>",
+        "<defs>",
+        f'  <pattern id="pcb-{theme}" width="20" height="20" patternUnits="userSpaceOnUse">'
+        f'<circle cx="1.5" cy="1.5" r="1" fill="{t["grid"]}"/></pattern>',
+        "</defs>",
+        f'<rect x="0.75" y="0.75" width="{BOARD_W - 1.5}" height="{BOARD_H - 1.5}" rx="14" '
+        f'fill="{t["screen"]}" stroke="{t["border"]}" stroke-width="1.5"/>',
+        f'<rect x="8" y="8" width="{BOARD_W - 16}" height="{BOARD_H - 16}" rx="10" '
+        f'fill="url(#pcb-{theme})"/>',
+    ]
+    holes = [(28, 28), (972, 28), (28, 392), (972, 392)]
+    out += [f'<circle cx="{x}" cy="{y}" r="8" fill="none" stroke="{t["axis"]}" '
+            f'stroke-width="1.5"/><circle cx="{x}" cy="{y}" r="3" fill="{t["axis"]}"/>'
+            for x, y in holes]
+    out.append(f'<g fill="none" stroke="{t["copper"]}" stroke-width="2.2" '
+               f'stroke-linejoin="round" stroke-linecap="round" opacity="0.9">')
+    for j, (a, mid, b) in enumerate(TRACES):
+        out.append(f'  <path d="{a}"/><path id="tr{j + 1}-{theme}" d="{mid}"/><path d="{b}"/>')
+    out.append("</g>")
+    out += [f'<circle cx="{x}" cy="{y}" r="4" fill="{t["screen"]}" stroke="{t["trace"]}" '
+            f'stroke-width="2"/>' for x, y in VIAS]
+    out.append(f'<g class="pulse" fill="{t["hot"]}">')
+    for j, begin in enumerate(PULSE_BEGIN):
+        out.append(f'  <circle r="3.2" cx="-20" cy="-20"><animateMotion dur="2.4s" '
+                   f'repeatCount="indefinite" begin="{begin}">'
+                   f'<mpath href="#tr{j + 1}-{theme}"/></animateMotion></circle>')
+    out.append("</g>")
+    # U1 and its pads
+    out.append(f'<rect x="430" y="150" width="140" height="120" rx="4" fill="{t["track"]}" '
+               f'stroke="{t["axis"]}" stroke-width="1.5"/>')
+    pads = []
+    ys = [161.5, 171.5, 181.5, 191.5, 201.5, 213.5, 223.5, 233.5, 243.5, 253.5]
+    xs = [446 + 12 * i for i in range(10)]
+    pads += [f'<rect x="422" y="{y}" width="8" height="5"/>' for y in ys]
+    pads += [f'<rect x="570" y="{y}" width="8" height="5"/>' for y in ys]
+    pads += [f'<rect x="{x}" y="142" width="5" height="8"/>' for x in xs]
+    pads += [f'<rect x="{x}" y="270" width="5" height="8"/>' for x in xs]
+    for px_, rows in CONN_PADS:
+        pads += [f'<rect x="{px_}" y="{y}" width="12" height="8" rx="1.5"/>' for y in rows]
+    out.append(f'<g fill="{t["trace"]}">' + "".join(pads) + "</g>")
+    out += [
+        f'<circle cx="444" cy="256" r="3.5" fill="{t["copper"]}"/>',
+        f'<g font-family="{MONO}">',
+        f'  <text x="442" y="170" font-size="10" fill="{t["muted"]}">U1</text>',
+        f'  <text x="500" y="206" text-anchor="middle" font-size="13" font-weight="700" '
+        f'letter-spacing="1.5" fill="{t["bright"]}">{html.escape(NAME)}</text>',
+        f'  <text x="500" y="224" text-anchor="middle" font-size="10" letter-spacing="1" '
+        f'fill="{t["muted"]}">FIRMWARE ENG</text>',
+        f'  <text x="500" y="70" text-anchor="middle" font-size="13" font-weight="700" '
+        f'letter-spacing="3" fill="{t["muted"]}">CR9-FW</text>',
+        f'  <text x="500" y="88" text-anchor="middle" font-size="10" letter-spacing="1" '
+        f'fill="{t["dim"]}">REV {datetime.date.today():%y.%m}</text>',
+        f'  <rect x="490" y="106" width="20" height="10" rx="2" fill="{t["hot"]}"/>',
+        f'  <text x="516" y="115" font-size="10" fill="{t["muted"]}">D1</text>',
+        f'  <text x="500" y="340" text-anchor="middle" font-size="11" letter-spacing="1" '
+        f'fill="{t["dim"]}">NO HAL · NO LIBS</text>',
+        f'  <text x="500" y="358" text-anchor="middle" font-size="10" letter-spacing="1" '
+        f'fill="{t["dim"]}">PINNED REPOS ON J1–J{len(repos)}</text>',
+    ]
+    for slot, repo in enumerate(repos):
+        out += connector(theme, slot, repo)
+    out += ["</g>", "</svg>", ""]
+    return "\n".join(out)
+
+
+def board_slices(theme, repos):
+    """{(row, col): svg} for the nine crops."""
+    alts = {v: f'J{k + 1}: {repos[k]["name"]}' for k, v in SLICE_OF.items() if k < len(repos)}
+    out = {}
+    for r, (y0, y1) in enumerate(ROWS):
+        for c, (x0, x1) in enumerate(COLS):
+            label = alts.get((r, c), "Circuit board, U1 Cesar Real")
+            out[(r, c)] = board_svg(theme, repos, (x0, y0, x1 - x0, y1 - y0), label)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Expansion header chips
+# ---------------------------------------------------------------------------
+
+CHIP_W, CHIP_H = 250, 64                     # includes a 5px margin on each side
+
+
+def link_chip(theme, label, handle, ref):
+    """A link as a connector pinout: two-pin header, label, handle, J-number,
+    amber arrow."""
+    t = THEMES[theme]
+    x, w = 5, CHIP_W - 10
+    return "\n".join([
+        svg_open(CHIP_W, CHIP_H, f"{ref} {label}: {handle}"),
+        f'<rect x="{x + 0.75}" y="0.75" width="{w - 1.5}" height="{CHIP_H - 1.5}" rx="12" '
+        f'fill="{t["bg"]}" stroke="{t["border"]}" stroke-width="1.5"/>',
+        f'<g font-family="{MONO}">',
+        f'  <rect x="{x + 15}" y="17" width="16" height="30" rx="3" fill="none" '
+        f'stroke="{t["copper"]}" stroke-width="1.5"/>',
+        f'  <circle cx="{x + 23}" cy="26" r="3" fill="{t["copper"]}"/>',
+        f'  <circle cx="{x + 23}" cy="38" r="2.6" fill="none" stroke="{t["copper"]}" '
+        f'stroke-width="1.5"/>',
+        f'  <text x="{x + 43}" y="29" font-size="12.5" font-weight="700" letter-spacing="1" '
+        f'fill="{t["bright"]}">{html.escape(clip(label.upper(), 17))}</text>',
+        f'  <text x="{x + 43}" y="46" font-size="11" fill="{t["muted"]}">'
+        f'{html.escape(clip(handle, 22))}</text>',
+        f'  <text x="{x + w - 14}" y="24" text-anchor="end" font-size="10" '
+        f'fill="{t["muted"]}">{ref}</text>',
+        f'  <text x="{x + w - 14}" y="44" text-anchor="end" font-size="17" '
+        f'font-weight="700" fill="{t["hot"]}">&#8594;</text>',
+        "</g>",
+        "</svg>",
+        "",
+    ])
+
+
+def expansion(extras):
+    """(label, handle, url) rows for the expansion header, extras first."""
+    rows = [(r["name"], f'{lang_of(r)} · {ago(r["pushedAt"])}'.strip(" ·"), r["url"])
+            for r in extras]
+    return rows + LINKS
+
+
+# ---------------------------------------------------------------------------
+# Memory map and bill of materials
+# ---------------------------------------------------------------------------
+
+def memory_card(theme):
+    t = THEMES[theme]
+    W, H = 1000, 176
+    x0, x1, y, bh, gap = PAD, 1000 - PAD, 58, 34, 3
+    total = sum(m[2] for m in MEMORY)
+    usable = (x1 - x0) - gap * (len(MEMORY) - 1)
+    out = [svg_open(W, H, "Memory map: " + "; ".join(
+        f"{m[0]} {m[3]}" for m in MEMORY if m[0])), frame(theme, W, H),
+        "<defs>",
+        f'  <clipPath id="bar-{theme}"><rect x="{x0}" y="{y}" width="{x1 - x0}" '
+        f'height="{bh}" rx="6"/></clipPath>',
+        "</defs>",
+        f'<g font-family="{MONO}" font-size="13">']
+    out += card_head(theme, "MAP", "MEMORY MAP", "cesar.ld", W)
+    bars, labels = [f'  <g clip-path="url(#bar-{theme})">'], []
+    x, seg = float(x0), 0
+    for name, addr, weight, skills, detail in MEMORY:
+        w = usable * weight / total
+        if name is None:
+            bars.append(f'    <rect x="{x:.1f}" y="{y}" width="{w:.1f}" height="{bh}" '
+                        f'fill="{t["track"]}"/>')
+        else:
+            fill, ink = SEGMENTS[seg % len(SEGMENTS)]
+            seg += 1
+            bars.append(f'    <rect x="{x:.1f}" y="{y}" width="{w:.1f}" height="{bh}" '
+                        f'fill="{fill}"/>')
+            labels += [
+                f'  <text x="{x + 12:.1f}" y="{y + 21}" font-size="12" font-weight="700" '
+                f'fill="{ink}">{html.escape(name)}</text>',
+                f'  <text x="{x:.1f}" y="{y + bh + 26}" font-size="12" '
+                f'fill="{t["muted"]}">{addr}</text>',
+                f'  <text x="{x:.1f}" y="{y + bh + 46}" font-size="12" font-weight="600" '
+                f'fill="{t["bright"]}">{html.escape(skills)}</text>',
+                f'  <text x="{x:.1f}" y="{y + bh + 66}" font-size="12" '
+                f'fill="{t["muted"]}">{html.escape(detail)}</text>',
+            ]
+        x += w + gap
+    out += bars + ["  </g>"] + labels + ["</g>", "</svg>", ""]
+    return "\n".join(out)
+
+
+def bom_card(theme):
+    t = THEMES[theme]
+    W = 1000
+    c_ref, c_val, c_desc = PAD, PAD + 70, PAD + 300
+    line_h, row_pad = 19, 11
+    rows, y = [], 78
+    for ref, value, desc, current in BOM:
+        lines = textwrap.wrap(desc, 78)
+        top = y + row_pad + 13
+        rows.append(f'  <text x="{c_ref}" y="{top}" font-weight="700" '
+                    f'fill="{t["hot"] if current else t["trace"]}">{ref}</text>')
+        rows.append(f'  <text x="{c_val}" y="{top}" font-weight="600" '
+                    f'fill="{t["bright"]}">{html.escape(value)}</text>')
+        for i, line in enumerate(lines):
+            rows.append(f'  <text x="{c_desc}" y="{top + i * line_h}" '
+                        f'fill="{t["muted"]}">{html.escape(line)}</text>')
+        y += row_pad * 2 + 13 + (len(lines) - 1) * line_h + 4
+        rows.append(f'  <line x1="{PAD}" y1="{y}" x2="{W - PAD}" y2="{y}" '
+                    f'stroke="{t["border"]}"/>')
+    H = y + 22
+    out = [svg_open(W, H, "Bill of materials: " + "; ".join(f"{r[1]}, {r[2]}" for r in BOM)),
+           frame(theme, W, H), f'<g font-family="{MONO}" font-size="13">']
+    out += card_head(theme, "BOM", "BILL OF MATERIALS", "cr9-fw.csv", W)
+    out += [f'  <text x="{x}" y="70" font-size="11" letter-spacing="1" fill="{t["muted"]}">'
+            f'{h}</text>' for x, h in ((c_ref, "REF"), (c_val, "VALUE"), (c_desc, "DESCRIPTION"))]
+    out.append(f'  <line x1="{PAD}" y1="78" x2="{W - PAD}" y2="78" stroke="{t["border"]}" '
+               f'stroke-width="1.5"/>')
+    out += rows + ["</g>", "</svg>", ""]
+    return "\n".join(out)
+
+
+# ---------------------------------------------------------------------------
+# Scope (contributions)
+# ---------------------------------------------------------------------------
 
 def nice_div(peak, divisions):
     """Smallest 1-2-5 step that fits peak within the given number of divisions."""
@@ -497,229 +723,18 @@ def scope_card(theme, s):
     return "\n".join(svg)
 
 
-def uart_bits(byte):
-    """8N1 frame: start bit low, eight data bits LSB first, stop bit high."""
-    return [0] + [(byte >> i) & 1 for i in range(8)] + [1]
-
-
-def logic_card(theme):
-    """A logic-analyzer capture of a UART line transmitting MESSAGE, with the
-    decoder's annotations drawn above each frame. No card chrome: it sits on the
-    page background as a strip under the banner, so the two read as one header."""
-    t = THEMES[theme]
-    W, H = 1000, 118
-    x0, x1 = 132, 976                        # waveform area
-    hi, lo = 42, 68                          # signal levels
-    data = MESSAGE.encode("ascii")
-    lead, gap = LEAD_BITS, GAP_BITS
-    nbits = lead + len(data) * (10 + gap)
-    bw = (x1 - x0) / nbits
-    bit_us = 1e6 / BAUD
-
-    levels, frames = [1] * lead, []
-    for byte in data:
-        frames.append((len(levels), byte))
-        levels += uart_bits(byte) + [1] * gap
-
-    y = hi if levels[0] else lo
-    wave = [f"M{x0} {y}"]
-    for i, v in enumerate(levels):
-        ny = hi if v else lo
-        if ny != y:
-            wave.append(f"V{ny}")
-            y = ny
-        wave.append(f"H{x0 + (i + 1) * bw:.2f}")
-    wave = "".join(wave)
-
-    span = x1 - x0
-    mid = (hi + lo) / 2
-    svg = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" '
-        f'viewBox="0 0 {W} {H}" role="img" '
-        f'aria-label="Logic analyzer capture of a UART line sending: {html.escape(MESSAGE)}">',
-        "<style>",
-        f"  .rv{{transform-origin:{x0}px 0;animation:rv {LOOP_S}s linear infinite}}",
-        f"  .cur{{animation:cur {LOOP_S}s linear infinite}}",
-        f"  @keyframes rv{{0%{{transform:scaleX(0)}}{REVEAL * 100:g}%,100%{{transform:scaleX(1)}}}}",
-        f"  @keyframes cur{{0%{{transform:translateX(0);opacity:1}}"
-        f"{REVEAL * 100:g}%{{transform:translateX({span}px);opacity:1}}"
-        f"{REVEAL * 100 + 4:g}%,100%{{transform:translateX({span}px);opacity:0}}}}",
-        "  @media (prefers-reduced-motion:reduce){.rv{animation:none}"
-        ".cur{display:none}}",
-        "</style>",
-        "<defs>",
-        f'  <clipPath id="reveal-{theme}"><rect class="rv" x="{x0 - 2}" y="0" '
-        f'width="{span + 4}" height="{lo + 20}"/></clipPath>',
-        "</defs>",
-        f'<g font-family="{MONO}" font-size="13">',
-        # channel label
-        f'  <rect x="24" y="{mid - 11}" width="34" height="22" rx="4" fill="{t["trace"]}"/>',
-        f'  <text x="41" y="{mid + 4.5}" text-anchor="middle" font-weight="700" '
-        f'fill="{t["bg"]}">D0</text>',
-        f'  <text x="66" y="{mid + 4.5}" font-weight="600" fill="{t["text"]}">UART</text>',
-        f'  <text x="24" y="{mid + 30}" font-size="10" fill="{t["muted"]}">'
-        f'{BAUD} 8N1</text>',
-        f'  <g clip-path="url(#reveal-{theme})">',
-    ]
-    for start, byte in frames:
-        bx = x0 + (start + 1) * bw            # first data bit
-        ch = chr(byte)
-        label = "&#183;" if ch == " " else html.escape(ch)
-        svg += [
-            f'    <rect x="{bx + 1:.1f}" y="8" width="{8 * bw - 2:.1f}" height="22" '
-            f'rx="6" fill="{t["hot"]}" fill-opacity="0.14" stroke="{t["hot"]}" '
-            f'stroke-opacity="0.6"/>',
-            f'    <text x="{bx + 4 * bw:.1f}" y="23.5" text-anchor="middle" font-size="13.5" '
-            f'font-weight="700" fill="{t["hot"]}">{label}</text>',
-            f'    <text x="{bx + 4 * bw:.1f}" y="{lo + 16}" text-anchor="middle" '
-            f'font-size="9.5" fill="{t["muted"]}">0x{byte:02X}</text>',
-        ]
-    svg += [
-        f'    <path d="{wave}" fill="none" stroke="{t["trace"]}" stroke-width="1.8" '
-        f'stroke-linejoin="round"/>',
-        "  </g>",
-        f'  <rect class="cur" x="{x0 - 0.75}" y="4" width="1.5" height="{lo - 0}" '
-        f'fill="{t["hot"]}" opacity="0.9"/>',
-    ]
-    # time ruler, a tick every ten bit periods
-    ry = lo + 26
-    svg.append(f'  <line x1="{x0}" y1="{ry}" x2="{x1}" y2="{ry}" stroke="{t["border"]}"/>')
-    for b in range(0, nbits + 1, 10):
-        x = x0 + b * bw
-        svg.append(f'  <line x1="{x:.1f}" y1="{ry}" x2="{x:.1f}" y2="{ry + 4}" '
-                   f'stroke="{t["axis"]}"/>')
-        if b % 20 == 0:
-            us = b * bit_us
-            svg.append(f'  <text x="{x:.1f}" y="{ry + 16}" text-anchor="middle" '
-                       f'font-size="9.5" fill="{t["muted"]}">{us:.0f} µs</text>')
-    svg += ["</g>", "</svg>", ""]
-    return "\n".join(svg)
-
-
-TILE_W, TILE_H, TILE_GAP = 500, 150, 10   # card is TILE_W - TILE_GAP wide
-
-
-def ago(stamp):
-    then = datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00"))
-    days = (datetime.datetime.now(datetime.timezone.utc) - then).days
-    if days < 1:
-        return "today"
-    if days < 30:
-        return f"{days}d ago"
-    if days < 365:
-        return f"{days // 30}mo ago"
-    return f"{days // 365}y ago"
-
-
-def clip(text, width):
-    return text if len(text) <= width else text[:width - 1].rstrip() + "\u2026"
-
-
-def project_tile(theme, repo, slot):
-    """One repository as a card. Even slots sit on the left of a row and odd
-    slots on the right; the transparent gap is on the inner side, so the outer
-    edges line up with the full-width cards."""
-    t = THEMES[theme]
-    cw, ch = TILE_W - TILE_GAP, TILE_H - TILE_GAP
-    ox = 0 if slot % 2 == 0 else TILE_GAP
-    desc = re.sub(r"\s+", " ", repo["description"] or "No description yet.").strip()
-    lines = textwrap.wrap(desc, 54)
-    if len(lines) > 2:
-        lines = [lines[0], clip(lines[1] + " " + lines[2], 54)]
-    lang = (repo["primaryLanguage"] or {}).get("name", "")
-    stars = repo["stargazerCount"]
-    cid = f"tile-{theme}-{slot}"
-    svg = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{TILE_W}" height="{TILE_H}" '
-        f'viewBox="0 0 {TILE_W} {TILE_H}" role="img" '
-        f'aria-label="{html.escape(repo["name"])}: {html.escape(desc)}">',
-        "<defs>",
-        f'  <clipPath id="{cid}"><rect x="{ox + 0.75}" y="0.75" width="{cw - 1.5}" '
-        f'height="{ch - 1.5}" rx="14"/></clipPath>',
-        f'  <linearGradient id="{cid}-edge" x1="0" y1="0" x2="0" y2="1">'
-        f'<stop offset="0%" stop-color="{t["title"]}"/>'
-        f'<stop offset="100%" stop-color="#023E8A"/></linearGradient>',
-        "</defs>",
-        f'<rect x="{ox + 0.75}" y="0.75" width="{cw - 1.5}" height="{ch - 1.5}" rx="14" '
-        f'fill="{t["bg"]}"/>',
-        f'<rect x="{ox}" y="0" width="4" height="{ch}" fill="url(#{cid}-edge)" '
-        f'clip-path="url(#{cid})"/>',
-        f'<rect x="{ox + 0.75}" y="0.75" width="{cw - 1.5}" height="{ch - 1.5}" rx="14" '
-        f'fill="none" stroke="{t["border"]}" stroke-width="1.5"/>',
-        f'<g font-family="{MONO}" font-size="13">',
-        f'  <rect x="{ox + 24}" y="20" width="32" height="20" rx="4" fill="{t["trace"]}"/>',
-        f'  <text x="{ox + 40}" y="34.5" text-anchor="middle" font-size="12" '
-        f'font-weight="700" fill="{t["bg"]}">P{slot + 1}</text>',
-        f'  <text x="{ox + 66}" y="35" font-size="15" font-weight="700" '
-        f'fill="{t["text"]}">{html.escape(clip(repo["name"], 34))}</text>',
-        f'  <text x="{ox + cw - 24}" y="35" text-anchor="end" font-weight="700" '
-        f'fill="{t["hot"] if stars else t["muted"]}">&#9733; {stars}</text>',
-    ]
-    for i, line in enumerate(lines):
-        svg.append(f'  <text x="{ox + 24}" y="{67 + i * 19}" font-size="13" '
-                   f'fill="{t["muted"]}">{html.escape(line)}</text>')
-    svg.append(f'  <line x1="{ox + 24}" y1="{ch - 38}" x2="{ox + cw - 24}" '
-               f'y2="{ch - 38}" stroke="{t["border"]}"/>')
-    fy = ch - 16
-    if lang:
-        svg += [
-            f'  <circle cx="{ox + 29}" cy="{fy - 4.5}" r="4.5" fill="{t["trace"]}"/>',
-            f'  <text x="{ox + 40}" y="{fy}" font-size="12" font-weight="600" '
-            f'fill="{t["text"]}">{html.escape(lang)}</text>',
-        ]
-    svg += [
-        f'  <text x="{ox + 40 + (len(lang) + 2) * 7.5 if lang else ox + 24:.0f}" y="{fy}" '
-        f'font-size="12" fill="{t["muted"]}">updated {ago(repo["pushedAt"])}</text>',
-        f'  <text x="{ox + cw - 24}" y="{fy}" text-anchor="end" font-size="11.5" '
-        f'font-weight="700" letter-spacing="0.6" fill="{t["hot"]}">VIEW REPO &#8594;</text>',
-        "</g>",
-        "</svg>",
-        "",
-    ]
-    return "\n".join(svg)
-
-
-CHIP_W, CHIP_H = 250, 64                     # includes a 5px margin on each side
-
-
-def link_chip(theme, label, handle, idx):
-    """A link as a connector pinout: J-number, label, handle, amber arrow."""
-    t = THEMES[theme]
-    x, w = 5, CHIP_W - 10
-    svg = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{CHIP_W}" height="{CHIP_H}" '
-        f'viewBox="0 0 {CHIP_W} {CHIP_H}" role="img" '
-        f'aria-label="{html.escape(label)}: {html.escape(handle)}">',
-        f'<rect x="{x + 0.75}" y="0.75" width="{w - 1.5}" height="{CHIP_H - 1.5}" rx="12" '
-        f'fill="{t["bg"]}" stroke="{t["border"]}" stroke-width="1.5"/>',
-        f'<g font-family="{MONO}">',
-        # a two-pin header, drawn like a connector footprint
-        f'  <rect x="{x + 16}" y="16" width="18" height="32" rx="3" fill="none" '
-        f'stroke="{t["trace"]}" stroke-width="1.5"/>',
-        f'  <circle cx="{x + 25}" cy="25" r="3" fill="{t["trace"]}"/>',
-        f'  <circle cx="{x + 25}" cy="39" r="3" fill="none" stroke="{t["trace"]}" '
-        f'stroke-width="1.5"/>',
-        f'  <text x="{x + 46}" y="28" font-size="13" font-weight="700" letter-spacing="1" '
-        f'fill="{t["text"]}">{html.escape(label.upper())}</text>',
-        f'  <text x="{x + 46}" y="45" font-size="11.5" fill="{t["muted"]}">'
-        f'{html.escape(handle)}</text>',
-        f'  <text x="{x + w - 30}" y="21" text-anchor="end" font-size="10" '
-        f'fill="{t["muted"]}">J{idx + 1}</text>',
-        f'  <text x="{x + w - 16}" y="40" text-anchor="end" font-size="18" '
-        f'font-weight="700" fill="{t["hot"]}">&#8594;</text>',
-        "</g>",
-        "</svg>",
-        "",
-    ]
-    return "\n".join(svg)
-
+# ---------------------------------------------------------------------------
+# README
+# ---------------------------------------------------------------------------
 
 def picture(name, alt, width, href=None):
-    """A dark/light <picture> on one line, so neighbours can sit flush."""
+    """A dark/light <picture> on one line, so neighbours can sit flush.
+    align="top" drops the image off the text baseline; without it each row of
+    images gets a few pixels of descender space under it, a visible seam."""
     alt = html.escape(alt, quote=True)
     tag = (f'<picture><source media="(prefers-color-scheme: dark)" '
            f'srcset="{RAW}{name}-dark.svg"><source media="(prefers-color-scheme: light)" '
-           f'srcset="{RAW}{name}-light.svg"><img width="{width}" alt="{alt}" '
+           f'srcset="{RAW}{name}-light.svg"><img width="{width}" align="top" alt="{alt}" '
            f'src="{RAW}{name}-dark.svg"></picture>')
     return f'<a href="{href}">{tag}</a>' if href else tag
 
@@ -734,126 +749,30 @@ def splice(text, key, body):
     return f"{head}{start}\n{body}\n{end}{tail}"
 
 
-def update_readme(projects):
-    """Rewrite the generated README blocks so links and repo names follow the
-    data. Rows are written without whitespace between tiles, because a space
-    between two 50% images is enough to push the second onto its own line."""
+def update_readme(pinned, chips):
+    """Rewrite the generated README blocks. Images in a row are written with no
+    whitespace between them, since one space is enough to wrap the last one or
+    open a seam in the board."""
     with open(README) as fh:
         text = fh.read()
-    chips = "".join(picture(f"link-{key}", f"{label}: {handle}", CHIP_W, url)
-                    for key, label, handle, url in LINKS)
+    widths = ["30%", "40%", "30%"]
+    links = {v: pinned[k]["url"] for k, v in SLICE_OF.items() if k < len(pinned)}
+    alts = {v: f'J{k + 1}: {pinned[k]["name"]}' for k, v in SLICE_OF.items()
+            if k < len(pinned)}
     rows = []
-    for i in range(0, len(projects), 2):
+    for r in range(len(ROWS)):
         rows.append("".join(
-            picture(f"project-{j + 1}", f'{repo["name"]}: {repo["description"] or ""}',
-                    "50%", repo["url"])
-            for j, repo in enumerate(projects[i:i + 2], start=i)))
-    new = splice(text, "links", chips)
-    new = splice(new, "projects", "<br>".join(rows))
+            picture(f"board-r{r + 1}c{c + 1}", alts.get((r, c), ""), widths[c],
+                    links.get((r, c)))
+            for c in range(len(COLS))))
+    exp = "".join(picture(f"chip-{i + 5}", f"J{i + 5} {label}: {handle}", "25%", url)
+                  for i, (label, handle, url) in enumerate(chips))
+    new = splice(text, "board", "<br>".join(rows))
+    new = splice(new, "exp", exp)
     if new != text:
         with open(README, "w") as fh:
             fh.write(new)
         print(f"updated {README}")
-
-
-BANNER = {
-    "dark": {"name": "#E6EDF3", "accent": ("#0077B6", "#00B4D8", "#90E0EF"),
-             "edge": "#00B4D8", "wave": ("#00B4D8", "#00B4D8", "#90E0EF"),
-             "wave_op": (0.85, 0.45, 0.65), "dots": 0.10, "pill_text": "#48CAE4",
-             "tagline": "#6E7681"},
-    "light": {"name": "#1F2328", "accent": ("#023E8A", "#0077B6", "#00B4D8"),
-              "edge": "#0096C7", "wave": ("#0077B6", "#0077B6", "#00B4D8"),
-              "wave_op": (0.8, 0.4, 0.6), "dots": 0.13, "pill_text": "#0077B6",
-              "tagline": "#6E7681"},
-}
-
-
-def arrival_pct(index):
-    """Loop percentage at which the strip's cursor finishes the stop bit of
-    MESSAGE[index], i.e. the moment the decoder could show that byte."""
-    nbits = LEAD_BITS + len(MESSAGE) * (10 + GAP_BITS)
-    end_bit = LEAD_BITS + index * (10 + GAP_BITS) + 10
-    return end_bit / nbits * REVEAL * 100
-
-
-def banner_card(theme):
-    """The header. Each letter of NAME sits dim until the UART strip below
-    delivers its byte, flashes amber, then settles to full brightness."""
-    t, b = THEMES[theme], BANNER[theme]
-    W, H = 1000, 220
-    at = MESSAGE.upper().find(NAME.upper())
-    css = [
-        "<style>",
-        f"  .nm tspan{{fill:{b['name']}}}",
-    ]
-    spans = []
-    for k, ch in enumerate(NAME):
-        if ch == " ":
-            spans.append(" ")
-            continue
-        a = (arrival_pct(at + k) if at >= 0
-             else REVEAL * 100 * (k + 1) / len(NAME))
-        css.append(
-            f"  .l{k}{{animation:l{k} {LOOP_S}s linear infinite}}"
-            f"@keyframes l{k}{{0%,{a - 0.4:.2f}%{{fill:{b['name']};fill-opacity:.28}}"
-            f"{a:.2f}%{{fill:{t['hot']};fill-opacity:1}}"
-            f"{a + 6:.2f}%,100%{{fill:{b['name']};fill-opacity:1}}}}")
-        spans.append(f'<tspan class="l{k}">{html.escape(ch)}</tspan>')
-    css += ["  @media (prefers-reduced-motion:reduce){.nm tspan{animation:none}}",
-            "</style>"]
-    a1, a2, a3 = b["accent"]
-    w1, w2, w3 = b["wave"]
-    o_live, o_ghost, o_dot = b["wave_op"]
-    return "\n".join([
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" '
-        f'viewBox="0 0 {W} {H}" role="img" '
-        f'aria-label="{html.escape(NAME.title())}, Developer, Embedded and Firmware">',
-        *css,
-        "<defs>",
-        f'  <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" '
-        f'stop-color="{a1}"/><stop offset="50%" stop-color="{a2}"/><stop offset="100%" '
-        f'stop-color="{a3}"/></linearGradient>',
-        f'  <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" '
-        f'stop-color="{b["edge"]}"/><stop offset="100%" stop-color="#023E8A"/></linearGradient>',
-        f'  <linearGradient id="wave" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" '
-        f'stop-color="{w1}" stop-opacity="0.12"/><stop offset="45%" stop-color="{w2}" '
-        f'stop-opacity="{o_live}"/><stop offset="100%" stop-color="{w3}" '
-        f'stop-opacity="0.9"/></linearGradient>',
-        f'  <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">'
-        f'<circle cx="1.5" cy="1.5" r="1.1" fill="{w1}" opacity="{b["dots"]}"/></pattern>',
-        f'  <clipPath id="card"><rect x="0.75" y="0.75" width="998.5" height="218.5" '
-        f'rx="14"/></clipPath>',
-        "</defs>",
-        f'<rect x="0.75" y="0.75" width="998.5" height="218.5" rx="14" fill="{t["bg"]}"/>',
-        '<g clip-path="url(#card)">',
-        '  <rect width="1000" height="220" fill="url(#dots)"/>',
-        '  <rect x="0" y="0" width="5" height="220" fill="url(#edge)"/>',
-        '  <g fill="none" stroke-linecap="round" stroke-linejoin="round">',
-        f'    <path d="M646 108 H706 V84 H786 V108 H842 V84 H942" stroke="url(#wave)" '
-        f'stroke-width="2" opacity="{o_ghost}"/>',
-        '    <path d="M646 176 H686 V132 H726 V176 H766 V132 H826 V176 H866 V132 H942" '
-        'stroke="url(#wave)" stroke-width="2.4"/>',
-        "  </g>",
-        f'  <circle cx="942" cy="132" r="3.6" fill="{t["hot"]}"/>',
-        f'  <circle cx="646" cy="176" r="3" fill="{w1}" opacity="{o_dot}"/>',
-        "</g>",
-        f'<rect x="0.75" y="0.75" width="998.5" height="218.5" rx="14" fill="none" '
-        f'stroke="{t["border"]}" stroke-width="1.5"/>',
-        f'<text class="nm" x="60" y="98" font-family="{MONO}" font-size="44" '
-        f'font-weight="700" letter-spacing="3">{"".join(spans)}</text>',
-        '<rect x="60" y="118" width="88" height="3" rx="1.5" fill="url(#accent)"/>',
-        f'<text x="60" y="150" font-family="{MONO}" font-size="16" letter-spacing="1.6" '
-        f'fill="{t["muted"]}">DEVELOPER &#183; EMBEDDED &#183; FIRMWARE</text>',
-        f'<text x="60" y="177" font-family="{SANS}" font-size="14.5" fill="{b["tagline"]}">'
-        f'Bare-metal firmware, FPGAs, and the layer in between.</text>',
-        f'<rect x="784" y="26" width="158" height="30" rx="15" fill="{t["track"]}" '
-        f'stroke="{t["border"]}"/>',
-        f'<circle cx="803" cy="41" r="4" fill="{t["hot"]}"/>',
-        f'<text x="815" y="45.8" font-family="{MONO}" font-size="13.5" textLength="112" '
-        f'lengthAdjust="spacingAndGlyphs" fill="{b["pill_text"]}">github/{USER.lower()}</text>',
-        "</svg>",
-        "",
-    ])
 
 
 def write(name, svg):
@@ -867,26 +786,20 @@ def main():
     if not TOKEN:
         sys.exit("set GH_TOKEN or GITHUB_TOKEN")
     s = summarize(fetch())
+    chips = expansion(s["extras"])
     for theme in THEMES:
-        for name, svg in (("stats", stats_card(theme, s)),
-                          ("langs", langs_card(theme, s)),
-                          ("focus", focus_card(theme)),
-                          ("channels", channels_card(theme, s)),
-                          ("scope", scope_card(theme, s)),
-                          ("logic", logic_card(theme)),
-                          ("banner", banner_card(theme))):
-            path = os.path.join(OUT, f"{name}-{theme}.svg")
-            with open(path, "w") as fh:
-                fh.write(svg)
-            print(f"wrote {path}")
-        for slot, repo in enumerate(s["projects"]):
-            write(f"project-{slot + 1}-{theme}.svg", project_tile(theme, repo, slot))
-        for idx, (key, label, handle, _) in enumerate(LINKS):
-            write(f"link-{key}-{theme}.svg", link_chip(theme, label, handle, idx))
+        write(f"banner-{theme}.svg", hero_card(theme))
+        for (r, c), svg in board_slices(theme, s["pinned"]).items():
+            write(f"board-r{r + 1}c{c + 1}-{theme}.svg", svg)
+        for i, (label, handle, _) in enumerate(chips):
+            write(f"chip-{i + 5}-{theme}.svg", link_chip(theme, label, handle, f"J{i + 5}"))
+        write(f"memory-{theme}.svg", memory_card(theme))
+        write(f"bom-{theme}.svg", bom_card(theme))
+        write(f"scope-{theme}.svg", scope_card(theme, s))
     if not os.environ.get("OUT_DIR"):
-        update_readme(s["projects"])
-    print(f"contributions={s['contributions']} commits={s['commits']} "
-          f"repos={s['repos']} stars={s['stars']}")
+        update_readme(s["pinned"], chips)
+    print(f"contributions={s['contributions']} pinned={len(s['pinned'])} "
+          f"extras={len(s['extras'])}")
 
 
 if __name__ == "__main__":

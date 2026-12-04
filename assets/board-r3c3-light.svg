@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="140" viewBox="700 280 300 140" role="img" aria-label="J4: CSCE-320-Computer-Architecture">
+<style>@media (prefers-reduced-motion:reduce){.pulse{display:none}}</style>
+<defs>
+  <pattern id="pcb-light" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1" fill="#DCE3EA"/></pattern>
+</defs>
+<rect x="0.75" y="0.75" width="998.5" height="418.5" rx="14" fill="#F6F8FA" stroke="#D0D7DE" stroke-width="1.5"/>
+<rect x="8" y="8" width="984" height="404" rx="10" fill="url(#pcb-light)"/>
+<circle cx="28" cy="28" r="8" fill="none" stroke="#C5CED8" stroke-width="1.5"/><circle cx="28" cy="28" r="3" fill="#C5CED8"/>
+<circle cx="972" cy="28" r="8" fill="none" stroke="#C5CED8" stroke-width="1.5"/><circle cx="972" cy="28" r="3" fill="#C5CED8"/>
+<circle cx="28" cy="392" r="8" fill="none" stroke="#C5CED8" stroke-width="1.5"/><circle cx="28" cy="392" r="3" fill="#C5CED8"/>
+<circle cx="972" cy="392" r="8" fill="none" stroke="#C5CED8" stroke-width="1.5"/><circle cx="972" cy="392" r="3" fill="#C5CED8"/>
+<g fill="none" stroke="#0077B6" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" opacity="0.9">
+  <path d="M422 164 H400 L314 78 H300"/><path id="tr1-light" d="M422 174 H392 L308 90 H300"/><path d="M422 184 H384 L302 102 H300"/>
+  <path d="M578 164 H600 L686 78 H700"/><path id="tr2-light" d="M578 174 H608 L692 90 H700"/><path d="M578 184 H616 L698 102 H700"/>
+  <path d="M422 256 H400 L314 342 H300"/><path id="tr3-light" d="M422 246 H392 L308 330 H300"/><path d="M422 236 H384 L302 318 H300"/>
+  <path d="M578 256 H600 L686 342 H700"/><path id="tr4-light" d="M578 246 H608 L692 330 H700"/><path d="M578 236 H616 L698 318 H700"/>
+</g>
+<circle cx="392" cy="174" r="4" fill="#F6F8FA" stroke="#0077B6" stroke-width="2"/>
+<circle cx="608" cy="174" r="4" fill="#F6F8FA" stroke="#0077B6" stroke-width="2"/>
+<circle cx="392" cy="246" r="4" fill="#F6F8FA" stroke="#0077B6" stroke-width="2"/>
+<circle cx="608" cy="246" r="4" fill="#F6F8FA" stroke="#0077B6" stroke-width="2"/>
+<g class="pulse" fill="#B45309">
+  <circle r="3.2" cx="-20" cy="-20"><animateMotion dur="2.4s" repeatCount="indefinite" begin="0s"><mpath href="#tr1-light"/></animateMotion></circle>
+  <circle r="3.2" cx="-20" cy="-20"><animateMotion dur="2.4s" repeatCount="indefinite" begin="-0.6s"><mpath href="#tr2-light"/></animateMotion></circle>
+  <circle r="3.2" cx="-20" cy="-20"><animateMotion dur="2.4s" repeatCount="indefinite" begin="-1.8s"><mpath href="#tr3-light"/></animateMotion></circle>
+  <circle r="3.2" cx="-20" cy="-20"><animateMotion dur="2.4s" repeatCount="indefinite" begin="-1.2s"><mpath href="#tr4-light"/></animateMotion></circle>
+</g>
+<rect x="430" y="150" width="140" height="120" rx="4" fill="#F6F8FA" stroke="#C5CED8" stroke-width="1.5"/>
+<g fill="#0077B6"><rect x="422" y="161.5" width="8" height="5"/><rect x="422" y="171.5" width="8" height="5"/><rect x="422" y="181.5" width="8" height="5"/><rect x="422" y="191.5" width="8" height="5"/><rect x="422" y="201.5" width="8" height="5"/><rect x="422" y="213.5" width="8" height="5"/><rect x="422" y="223.5" width="8" height="5"/><rect x="422" y="233.5" width="8" height="5"/><rect x="422" y="243.5" width="8" height="5"/><rect x="422" y="253.5" width="8" height="5"/><rect x="570" y="161.5" width="8" height="5"/><rect x="570" y="171.5" width="8" height="5"/><rect x="570" y="181.5" width="8" height="5"/><rect x="570" y="191.5" width="8" height="5"/><rect x="570" y="201.5" width="8" height="5"/><rect x="570" y="213.5" width="8" height="5"/><rect x="570" y="223.5" width="8" height="5"/><rect x="570" y="233.5" width="8" height="5"/><rect x="570" y="243.5" width="8" height="5"/><rect x="570" y="253.5" width="8" height="5"/><rect x="446" y="142" width="5" height="8"/><rect x="458" y="142" width="5" height="8"/><rect x="470" y="142" width="5" height="8"/><rect x="482" y="142" width="5" height="8"/><rect x="494" y="142" width="5" height="8"/><rect x="506" y="142" width="5" height="8"/><rect x="518" y="142" width="5" height="8"/><rect x="530" y="142" width="5" height="8"/><rect x="542" y="142" width="5" height="8"/><rect x="554" y="142" width="5" height="8"/><rect x="446" y="270" width="5" height="8"/><rect x="458" y="270" width="5" height="8"/><rect x="470" y="270" width="5" height="8"/><rect x="482" y="270" width="5" height="8"/><rect x="494" y="270" width="5" height="8"/><rect x="506" y="270" width="5" height="8"/><rect x="518" y="270" width="5" height="8"/><rect x="530" y="270" width="5" height="8"/><rect x="542" y="270" width="5" height="8"/><rect x="554" y="270" width="5" height="8"/><rect x="292" y="74" width="12" height="8" rx="1.5"/><rect x="292" y="86" width="12" height="8" rx="1.5"/><rect x="292" y="98" width="12" height="8" rx="1.5"/><rect x="696" y="74" width="12" height="8" rx="1.5"/><rect x="696" y="86" width="12" height="8" rx="1.5"/><rect x="696" y="98" width="12" height="8" rx="1.5"/><rect x="292" y="314" width="12" height="8" rx="1.5"/><rect x="292" y="326" width="12" height="8" rx="1.5"/><rect x="292" y="338" width="12" height="8" rx="1.5"/><rect x="696" y="314" width="12" height="8" rx="1.5"/><rect x="696" y="326" width="12" height="8" rx="1.5"/><rect x="696" y="338" width="12" height="8" rx="1.5"/></g>
+<circle cx="444" cy="256" r="3.5" fill="#0077B6"/>
+<g font-family="ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace">
+  <text x="442" y="170" font-size="10" fill="#57606A">U1</text>
+  <text x="500" y="206" text-anchor="middle" font-size="13" font-weight="700" letter-spacing="1.5" fill="#1F2328">CESAR REAL</text>
+  <text x="500" y="224" text-anchor="middle" font-size="10" letter-spacing="1" fill="#57606A">FIRMWARE ENG</text>
+  <text x="500" y="70" text-anchor="middle" font-size="13" font-weight="700" letter-spacing="3" fill="#57606A">CR9-FW</text>
+  <text x="500" y="88" text-anchor="middle" font-size="10" letter-spacing="1" fill="#6E7681">REV 26.12</text>
+  <rect x="490" y="106" width="20" height="10" rx="2" fill="#B45309"/>
+  <text x="516" y="115" font-size="10" fill="#57606A">D1</text>
+  <text x="500" y="340" text-anchor="middle" font-size="11" letter-spacing="1" fill="#6E7681">NO HAL · NO LIBS</text>
+  <text x="500" y="358" text-anchor="middle" font-size="10" letter-spacing="1" fill="#6E7681">PINNED REPOS ON J1–J4</text>
+  <rect x="52.75" y="50.75" width="238.5" height="78.5" rx="8" fill="#FFFFFF" stroke="#C5CED8" stroke-width="1.5"/>
+  <rect x="66" y="61" width="24" height="16" rx="4" fill="#0077B6"/>
+  <text x="78" y="73" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">J1</text>
+  <text x="98" y="73" font-size="11" fill="#57606A">C · 1mo</text>
+  <text x="278" y="73" text-anchor="end" font-size="12" font-weight="700" fill="#B45309">&#8594;</text>
+  <text x="66" y="97" font-size="12.5" font-weight="700" fill="#1F2328">STM32L4</text>
+  <text x="66" y="116" font-size="11" fill="#57606A">bare-metal L432KC, own Makefile</text>
+  <rect x="708.75" y="50.75" width="238.5" height="78.5" rx="8" fill="#FFFFFF" stroke="#C5CED8" stroke-width="1.5"/>
+  <rect x="722" y="61" width="24" height="16" rx="4" fill="#0077B6"/>
+  <text x="734" y="73" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">J2</text>
+  <text x="754" y="73" font-size="11" fill="#57606A">C · 3mo</text>
+  <text x="934" y="73" text-anchor="end" font-size="12" font-weight="700" fill="#B45309">&#8594;</text>
+  <text x="722" y="97" font-size="11.5" font-weight="700" fill="#1F2328">CSCE-327-Linux-Programming</text>
+  <text x="722" y="116" font-size="11" fill="#57606A">threads, sockets, HTTP proxy</text>
+  <rect x="52.75" y="290.75" width="238.5" height="78.5" rx="8" fill="#FFFFFF" stroke="#C5CED8" stroke-width="1.5"/>
+  <rect x="66" y="301" width="24" height="16" rx="4" fill="#0077B6"/>
+  <text x="78" y="313" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">J3</text>
+  <text x="98" y="313" font-size="11" fill="#57606A">VHDL · 3mo</text>
+  <text x="278" y="313" text-anchor="end" font-size="12" font-weight="700" fill="#B45309">&#8594;</text>
+  <text x="66" y="337" font-size="12.5" font-weight="700" fill="#1F2328">ELEC-200-Digital-Logic</text>
+  <text x="66" y="356" font-size="11" fill="#57606A">Quartus, gates to modules</text>
+  <rect x="708.75" y="290.75" width="238.5" height="78.5" rx="8" fill="#FFFFFF" stroke="#C5CED8" stroke-width="1.5"/>
+  <rect x="722" y="301" width="24" height="16" rx="4" fill="#0077B6"/>
+  <text x="734" y="313" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">J4</text>
+  <text x="754" y="313" font-size="11" fill="#57606A">ASM · 3mo</text>
+  <text x="934" y="313" text-anchor="end" font-size="12" font-weight="700" fill="#B45309">&#8594;</text>
+  <text x="722" y="337" font-size="11.5" font-weight="700" fill="#1F2328">CSCE-320-Computer-Architecture</text>
+  <text x="722" y="356" font-size="11" fill="#57606A">MIPS at the lowest level</text>
+</g>
+</svg>
