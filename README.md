@@ -9,8 +9,14 @@
 <br><br>
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-0077B6?style=flat-square&logo=linkedin&logoColor=white&labelColor=0077B6)](https://linkedin.com/in/cesarreal1)
-[![GitHub](https://img.shields.io/badge/GitHub-161B22?style=flat-square&logo=github&logoColor=48CAE4&labelColor=161B22)](https://github.com/cereal9)
-[![Profile Views](https://komarev.com/ghpvc/?username=cereal9&style=flat-square&color=00B4D8&label=views)](https://github.com/cereal9)
+<!-- TODO: uncomment and fill in to add email and résumé chips next to LinkedIn.
+[![Email](https://img.shields.io/badge/Email-161B22?style=flat-square&logo=maildotru&logoColor=48CAE4&labelColor=161B22)](mailto:YOUR_EMAIL)
+[![Résumé](https://img.shields.io/badge/R%C3%A9sum%C3%A9-161B22?style=flat-square&logo=readdotcv&logoColor=48CAE4&labelColor=161B22)](YOUR_RESUME_PDF_URL)
+-->
+
+<!-- TODO: uncomment and edit to say what you're looking for.
+<sub>Open to full-time embedded firmware roles starting YOUR_DATE.</sub>
+-->
 
 </div>
 
@@ -75,6 +81,20 @@ and an oscilloscope trace.
 
 <br>
 
+## Projects
+
+<!-- TODO: rename each project, link it (repo, write-up, or demo), and add a scope
+     capture, logic-analyzer screenshot, or hardware photo where you have one.
+     Delete any row that doesn't apply. -->
+
+| Project | What it does | Built with |
+| :--- | :--- | :--- |
+| **Bare-metal protocol drivers** | I2C, SPI and USART drivers written at the register level, with no HAL, running as non-blocking state machines | C, STM32, ARM Cortex-M |
+| **FPGA SoC design** | Custom logic in VHDL on a Cyclone V, alongside embedded Linux on the HPS | VHDL, Quartus, Buildroot |
+| **Thread pool in C** | Multithreaded work queue for systems programming | C, pthreads, Linux |
+
+<br>
+
 ## Experience
 
 | Role | Where | When | What |
@@ -89,48 +109,15 @@ and an oscilloscope trace.
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/stats-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/stats-light.svg">
-  <img height="165" alt="GitHub stats" src="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/stats-dark.svg">
-</picture>
-<picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/langs-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/langs-light.svg">
   <img height="165" alt="Top languages" src="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/langs-dark.svg">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://streak-stats.demolab.com?user=cereal9&background=0D1117&border=21262D&stroke=21262D&ring=00B4D8&fire=00B4D8&currStreakNum=C9D1D9&sideNums=C9D1D9&currStreakLabel=00B4D8&sideLabels=8B949E&dates=8B949E">
-  <source media="(prefers-color-scheme: light)" srcset="https://streak-stats.demolab.com?user=cereal9&background=FFFFFF&border=D0D7DE&stroke=D0D7DE&ring=0077B6&fire=0077B6&currStreakNum=1F2328&sideNums=1F2328&currStreakLabel=0077B6&sideLabels=57606A&dates=57606A">
-  <img height="165" alt="Contribution streak" src="https://streak-stats.demolab.com?user=cereal9&background=0D1117&border=21262D&stroke=21262D&ring=00B4D8&fire=00B4D8&currStreakNum=C9D1D9&sideNums=C9D1D9&currStreakLabel=00B4D8&sideLabels=8B949E&dates=8B949E">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/focus-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/focus-light.svg">
   <img height="165" alt="Current focus" src="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/focus-dark.svg">
 </picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github-readme-activity-graph.vercel.app/graph?username=cereal9&custom_title=Contribution%20Activity&bg_color=0D1117&border_color=21262D&title_color=00B4D8&color=8B949E&line=00B4D8&point=90E0EF&area=true&area_color=0077B6&radius=6">
-  <source media="(prefers-color-scheme: light)" srcset="https://github-readme-activity-graph.vercel.app/graph?username=cereal9&custom_title=Contribution%20Activity&bg_color=FFFFFF&border_color=D0D7DE&title_color=0077B6&color=57606A&line=0077B6&point=023E8A&area=true&area_color=00B4D8&radius=6">
-  <img width="98%" alt="Contribution activity graph" src="https://github-readme-activity-graph.vercel.app/graph?username=cereal9&custom_title=Contribution%20Activity&bg_color=0D1117&border_color=21262D&title_color=00B4D8&color=8B949E&line=00B4D8&point=90E0EF&area=true&area_color=0077B6&radius=6">
-</picture>
-
-</div>
-
-<br>
-
-## Snake
-
-<div align="center">
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/output/snake-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/output/snake-light.svg">
-  <img width="98%" alt="Contribution snake" src="https://raw.githubusercontent.com/Cereal9/Cereal9/output/snake-dark.svg">
-</picture>
-
-<sub>The snake eats a year of contributions, regenerated nightly by <code>.github/workflows/snake.yml</code>.</sub>
 
 </div>
 

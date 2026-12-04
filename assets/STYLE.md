@@ -24,7 +24,7 @@ Gradients move along that ramp only, never across hues.
 - Cards: 1px border, radius 4.5 (matches github-readme-stats defaults)
 - Banner: radius 14, 5px accent bar on the left edge
 - Card padding: 25px; row rhythm: 25px
-- All stat cards render at `height="170"` so rows line up
+- All stat cards render at `height="165"` so rows line up
 
 ## Type
 
@@ -48,16 +48,14 @@ the two SVG variants, and the card query strings in the README.
 
 | Card | Source | Palette control |
 | :--- | :--- | :--- |
-| GitHub stats | `scripts/build_stats.py`, refreshed daily by Actions | built from these tokens |
+| GitHub stats | `scripts/build_stats.py`, refreshed daily by Actions (not shown in the README) | built from these tokens |
 | Top languages | `scripts/build_stats.py`, refreshed daily by Actions | built from these tokens |
 | Current focus | hand-written `assets/focus-*.svg` | built from these tokens |
 | Banner | hand-written `assets/banner-*.svg` | built from these tokens |
-| Streak | `streak-stats.demolab.com` | full hex control via query string |
-| Activity graph | `github-readme-activity-graph.vercel.app` | full hex control via query string |
-| Snake | `Platane/snk` action, published to the `output` branch | snake and dot colors from the accent ramp |
 | Badges | `img.shields.io` | uniform chips, see above |
 
-Four of the eight are generated inside this repo, which is deliberate. The widely
+Every card the README shows is generated inside this repo, which is deliberate.
+Third-party cards (streak stats, activity graph) were removed for that reason: the widely
 used `github-readme-stats.vercel.app` returns `DEPLOYMENT_PAUSED` and
 `github-profile-trophy.vercel.app` returns `402 Payment Required`, so any card that
 depends on someone else's free Vercel quota can disappear without warning.
@@ -67,8 +65,7 @@ depends on someone else's free Vercel quota can disappear without warning.
     GH_TOKEN=$(gh auth token) python3 scripts/build_stats.py
 
 `.github/workflows/stats.yml` runs the same command daily at 06:17 UTC and commits
-the SVGs only when the numbers change. `.github/workflows/snake.yml` regenerates the
-contribution snake nightly and pushes it to the `output` branch.
+the SVGs only when the numbers change.
 
 Adding a metric means editing the `cells` list in `stats_card`. The card is a fixed
 400 by 165 with a two column by three row grid, so a seventh metric needs the grid
