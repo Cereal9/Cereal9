@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 """Render profile stat cards as SVG in the palette defined by assets/STYLE.md.
 
-Queries the GitHub GraphQL API and writes twelve files:
+Queries the GitHub GraphQL API and writes these files:
   assets/stats-dark.svg   assets/stats-light.svg
   assets/langs-dark.svg   assets/langs-light.svg
   assets/scope-dark.svg   assets/scope-light.svg   contributions as a scope trace
   assets/logic-dark.svg   assets/logic-light.svg   UART capture spelling MESSAGE
   assets/focus-dark.svg   assets/focus-light.svg   the FOCUS rows
   assets/channels-*.svg   languages and focus side by side, used by the README
+  assets/project-N-*.svg  one tile per pinned (or recent) repo
+  assets/link-*.svg       one chip per entry in LINKS
+
+It also rewrites the README blocks between <!-- links:start/end --> and
+<!-- projects:start/end --> so repo links follow the data. Previews (OUT_DIR set)
+leave the README alone.
 
 Set OUT_DIR to write somewhere other than assets/ (handy for previews).
 
@@ -20,8 +26,11 @@ classic PAT with repo and read:user scope as the PROFILE_TOKEN secret to count
 private work too.
 """
 
+import datetime
 import html
 import json
+import re
+import textwrap
 import math
 import os
 import sys
@@ -32,6 +41,21 @@ USER = os.environ.get("GH_USER", "Cereal9")
 TOKEN = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
 OUT = os.environ.get("OUT_DIR") or os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")
+
+# Project tiles: how many to show (keep it even, they sit two to a row).
+MAX_PROJECTS = 4
+
+# Link chips under the banner: (file id, label, handle, url). Each chip is its own
+# image so each one can carry its own link. Add rows to add chips, for example:
+#   ("email", "Email", "you@example.com", "mailto:you@example.com"),
+#   ("resume", "Resume", "PDF, one page", "https://example.com/resume.pdf"),
+LINKS = [
+    ("linkedin", "LinkedIn", "in/cesarreal1", "https://linkedin.com/in/cesarreal1"),
+]
+
+README = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                      "README.md")
+RAW = "https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/"
 
 # What the logic-analyzer card's UART line transmits, one 8N1 frame per character.
 MESSAGE = "Hello, I'm Cesar"
@@ -63,6 +87,9 @@ THEMES = {
 }
 
 QUERY = """
+fragment card on Repository {
+  name description url stargazerCount pushedAt primaryLanguage { name }
+}
 query($login:String!) {
   user(login:$login) {
     followers { totalCount }
@@ -76,6 +103,13 @@ query($login:String!) {
       }
     }
     pullRequests { totalCount }
+    pinnedItems(first:6, types:REPOSITORY) {
+      nodes { ... on Repository { ...card } }
+    }
+    recent: repositories(ownerAffiliations:OWNER, first:10, isFork:false,
+                         privacy:PUBLIC, orderBy:{field:PUSHED_AT, direction:DESC}) {
+      nodes { ...card }
+    }
     issues { totalCount }
     contributionsCollection {
       totalCommitContributions
@@ -106,6 +140,18 @@ def fetch():
     return payload["data"]["user"]
 
 
+def pick_projects(user):
+    """Pinned repositories first, in pinned order; if fewer than MAX_PROJECTS are
+    pinned, fill with the most recently pushed public repos. The profile repo
+    itself never shows."""
+    seen, out = {USER.lower()}, []
+    for node in user["pinnedItems"]["nodes"] + user["recent"]["nodes"]:
+        if node and node["name"].lower() not in seen:
+            seen.add(node["name"].lower())
+            out.append(node)
+    return out[:MAX_PROJECTS]
+
+
 def summarize(user):
     repos = user["repositories"]
     langs = Counter()
@@ -128,6 +174,7 @@ def summarize(user):
         "weekly": [sum(d["contributionCount"] for d in w["contributionDays"])
                    for w in weeks][-52:],
         "last7": sum(days[-7:]),
+        "projects": pick_projects(user),
     }
 
 
@@ -537,6 +584,173 @@ def logic_card(theme):
     return "\n".join(svg)
 
 
+TILE_W, TILE_H, TILE_GAP = 500, 150, 10   # card is TILE_W - TILE_GAP wide
+
+
+def ago(stamp):
+    then = datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    days = (datetime.datetime.now(datetime.timezone.utc) - then).days
+    if days < 1:
+        return "today"
+    if days < 30:
+        return f"{days}d ago"
+    if days < 365:
+        return f"{days // 30}mo ago"
+    return f"{days // 365}y ago"
+
+
+def clip(text, width):
+    return text if len(text) <= width else text[:width - 1].rstrip() + "\u2026"
+
+
+def project_tile(theme, repo, slot):
+    """One repository as a card. Even slots sit on the left of a row and odd
+    slots on the right; the transparent gap is on the inner side, so the outer
+    edges line up with the full-width cards."""
+    t = THEMES[theme]
+    cw, ch = TILE_W - TILE_GAP, TILE_H - TILE_GAP
+    ox = 0 if slot % 2 == 0 else TILE_GAP
+    desc = re.sub(r"\s+", " ", repo["description"] or "No description yet.").strip()
+    lines = textwrap.wrap(desc, 54)
+    if len(lines) > 2:
+        lines = [lines[0], clip(lines[1] + " " + lines[2], 54)]
+    lang = (repo["primaryLanguage"] or {}).get("name", "")
+    stars = repo["stargazerCount"]
+    cid = f"tile-{theme}-{slot}"
+    svg = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{TILE_W}" height="{TILE_H}" '
+        f'viewBox="0 0 {TILE_W} {TILE_H}" role="img" '
+        f'aria-label="{html.escape(repo["name"])}: {html.escape(desc)}">',
+        "<defs>",
+        f'  <clipPath id="{cid}"><rect x="{ox + 0.75}" y="0.75" width="{cw - 1.5}" '
+        f'height="{ch - 1.5}" rx="14"/></clipPath>',
+        f'  <linearGradient id="{cid}-edge" x1="0" y1="0" x2="0" y2="1">'
+        f'<stop offset="0%" stop-color="{t["title"]}"/>'
+        f'<stop offset="100%" stop-color="#023E8A"/></linearGradient>',
+        "</defs>",
+        f'<rect x="{ox + 0.75}" y="0.75" width="{cw - 1.5}" height="{ch - 1.5}" rx="14" '
+        f'fill="{t["bg"]}"/>',
+        f'<rect x="{ox}" y="0" width="4" height="{ch}" fill="url(#{cid}-edge)" '
+        f'clip-path="url(#{cid})"/>',
+        f'<rect x="{ox + 0.75}" y="0.75" width="{cw - 1.5}" height="{ch - 1.5}" rx="14" '
+        f'fill="none" stroke="{t["border"]}" stroke-width="1.5"/>',
+        f'<g font-family="{MONO}" font-size="13">',
+        f'  <rect x="{ox + 24}" y="20" width="32" height="20" rx="4" fill="{t["trace"]}"/>',
+        f'  <text x="{ox + 40}" y="34.5" text-anchor="middle" font-size="12" '
+        f'font-weight="700" fill="{t["bg"]}">P{slot + 1}</text>',
+        f'  <text x="{ox + 66}" y="35" font-size="15" font-weight="700" '
+        f'fill="{t["text"]}">{html.escape(clip(repo["name"], 34))}</text>',
+        f'  <text x="{ox + cw - 24}" y="35" text-anchor="end" font-weight="700" '
+        f'fill="{t["hot"] if stars else t["muted"]}">&#9733; {stars}</text>',
+    ]
+    for i, line in enumerate(lines):
+        svg.append(f'  <text x="{ox + 24}" y="{67 + i * 19}" font-size="13" '
+                   f'fill="{t["muted"]}">{html.escape(line)}</text>')
+    svg.append(f'  <line x1="{ox + 24}" y1="{ch - 38}" x2="{ox + cw - 24}" '
+               f'y2="{ch - 38}" stroke="{t["border"]}"/>')
+    fy = ch - 16
+    if lang:
+        svg += [
+            f'  <circle cx="{ox + 29}" cy="{fy - 4.5}" r="4.5" fill="{t["trace"]}"/>',
+            f'  <text x="{ox + 40}" y="{fy}" font-size="12" font-weight="600" '
+            f'fill="{t["text"]}">{html.escape(lang)}</text>',
+        ]
+    svg += [
+        f'  <text x="{ox + 40 + (len(lang) + 2) * 7.5 if lang else ox + 24:.0f}" y="{fy}" '
+        f'font-size="12" fill="{t["muted"]}">updated {ago(repo["pushedAt"])}</text>',
+        f'  <text x="{ox + cw - 24}" y="{fy}" text-anchor="end" font-size="11.5" '
+        f'font-weight="700" letter-spacing="0.6" fill="{t["hot"]}">VIEW REPO &#8594;</text>',
+        "</g>",
+        "</svg>",
+        "",
+    ]
+    return "\n".join(svg)
+
+
+CHIP_W, CHIP_H = 250, 64                     # includes a 5px margin on each side
+
+
+def link_chip(theme, label, handle, idx):
+    """A link as a connector pinout: J-number, label, handle, amber arrow."""
+    t = THEMES[theme]
+    x, w = 5, CHIP_W - 10
+    svg = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{CHIP_W}" height="{CHIP_H}" '
+        f'viewBox="0 0 {CHIP_W} {CHIP_H}" role="img" '
+        f'aria-label="{html.escape(label)}: {html.escape(handle)}">',
+        f'<rect x="{x + 0.75}" y="0.75" width="{w - 1.5}" height="{CHIP_H - 1.5}" rx="12" '
+        f'fill="{t["bg"]}" stroke="{t["border"]}" stroke-width="1.5"/>',
+        f'<g font-family="{MONO}">',
+        # a two-pin header, drawn like a connector footprint
+        f'  <rect x="{x + 16}" y="16" width="18" height="32" rx="3" fill="none" '
+        f'stroke="{t["trace"]}" stroke-width="1.5"/>',
+        f'  <circle cx="{x + 25}" cy="25" r="3" fill="{t["trace"]}"/>',
+        f'  <circle cx="{x + 25}" cy="39" r="3" fill="none" stroke="{t["trace"]}" '
+        f'stroke-width="1.5"/>',
+        f'  <text x="{x + 46}" y="28" font-size="13" font-weight="700" letter-spacing="1" '
+        f'fill="{t["text"]}">{html.escape(label.upper())}</text>',
+        f'  <text x="{x + 46}" y="45" font-size="11.5" fill="{t["muted"]}">'
+        f'{html.escape(handle)}</text>',
+        f'  <text x="{x + w - 30}" y="21" text-anchor="end" font-size="10" '
+        f'fill="{t["muted"]}">J{idx + 1}</text>',
+        f'  <text x="{x + w - 16}" y="40" text-anchor="end" font-size="18" '
+        f'font-weight="700" fill="{t["hot"]}">&#8594;</text>',
+        "</g>",
+        "</svg>",
+        "",
+    ]
+    return "\n".join(svg)
+
+
+def picture(name, alt, width, href=None):
+    """A dark/light <picture> on one line, so neighbours can sit flush."""
+    alt = html.escape(alt, quote=True)
+    tag = (f'<picture><source media="(prefers-color-scheme: dark)" '
+           f'srcset="{RAW}{name}-dark.svg"><source media="(prefers-color-scheme: light)" '
+           f'srcset="{RAW}{name}-light.svg"><img width="{width}" alt="{alt}" '
+           f'src="{RAW}{name}-dark.svg"></picture>')
+    return f'<a href="{href}">{tag}</a>' if href else tag
+
+
+def splice(text, key, body):
+    """Replace what sits between <!-- key:start --> and <!-- key:end -->."""
+    start, end = f"<!-- {key}:start -->", f"<!-- {key}:end -->"
+    if start not in text or end not in text:
+        return text
+    head, rest = text.split(start, 1)
+    _, tail = rest.split(end, 1)
+    return f"{head}{start}\n{body}\n{end}{tail}"
+
+
+def update_readme(projects):
+    """Rewrite the generated README blocks so links and repo names follow the
+    data. Rows are written without whitespace between tiles, because a space
+    between two 50% images is enough to push the second onto its own line."""
+    with open(README) as fh:
+        text = fh.read()
+    chips = "".join(picture(f"link-{key}", f"{label}: {handle}", CHIP_W, url)
+                    for key, label, handle, url in LINKS)
+    rows = []
+    for i in range(0, len(projects), 2):
+        rows.append("".join(
+            picture(f"project-{j + 1}", f'{repo["name"]}: {repo["description"] or ""}',
+                    "50%", repo["url"])
+            for j, repo in enumerate(projects[i:i + 2], start=i)))
+    new = splice(text, "links", chips)
+    new = splice(new, "projects", "<br>".join(rows))
+    if new != text:
+        with open(README, "w") as fh:
+            fh.write(new)
+        print(f"updated {README}")
+
+
+def write(name, svg):
+    path = os.path.join(OUT, name)
+    with open(path, "w") as fh:
+        fh.write(svg)
+    print(f"wrote {path}")
+
+
 def main():
     if not TOKEN:
         sys.exit("set GH_TOKEN or GITHUB_TOKEN")
@@ -552,6 +766,12 @@ def main():
             with open(path, "w") as fh:
                 fh.write(svg)
             print(f"wrote {path}")
+        for slot, repo in enumerate(s["projects"]):
+            write(f"project-{slot + 1}-{theme}.svg", project_tile(theme, repo, slot))
+        for idx, (key, label, handle, _) in enumerate(LINKS):
+            write(f"link-{key}-{theme}.svg", link_chip(theme, label, handle, idx))
+    if not os.environ.get("OUT_DIR"):
+        update_readme(s["projects"])
     print(f"contributions={s['contributions']} commits={s['commits']} "
           f"repos={s['repos']} stars={s['stars']}")
 

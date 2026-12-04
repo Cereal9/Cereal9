@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="150" viewBox="0 0 500 150" role="img" aria-label="ELEC-200-Digital-Logic: Class projects from digital logic, low level design using intel quartus suite software. Introduced into the math and how signals and logic gates are connected to create modules. Great introduction to FPGA Logic!">
+<defs>
+  <clipPath id="tile-light-2"><rect x="0.75" y="0.75" width="488.5" height="138.5" rx="14"/></clipPath>
+  <linearGradient id="tile-light-2-edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0077B6"/><stop offset="100%" stop-color="#023E8A"/></linearGradient>
+</defs>
+<rect x="0.75" y="0.75" width="488.5" height="138.5" rx="14" fill="#FFFFFF"/>
+<rect x="0" y="0" width="4" height="140" fill="url(#tile-light-2-edge)" clip-path="url(#tile-light-2)"/>
+<rect x="0.75" y="0.75" width="488.5" height="138.5" rx="14" fill="none" stroke="#D0D7DE" stroke-width="1.5"/>
+<g font-family="ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13">
+  <rect x="24" y="20" width="32" height="20" rx="4" fill="#0077B6"/>
+  <text x="40" y="34.5" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">P3</text>
+  <text x="66" y="35" font-size="15" font-weight="700" fill="#1F2328">ELEC-200-Digital-Logic</text>
+  <text x="466" y="35" text-anchor="end" font-weight="700" fill="#57606A">&#9733; 0</text>
+  <text x="24" y="67" font-size="13" fill="#57606A">Class projects from digital logic, low level design</text>
+  <text x="24" y="86" font-size="13" fill="#57606A">using intel quartus suite software. Introduced into t…</text>
+  <line x1="24" y1="102" x2="466" y2="102" stroke="#D0D7DE"/>
+  <circle cx="29" cy="119.5" r="4.5" fill="#0077B6"/>
+  <text x="40" y="124" font-size="12" font-weight="600" fill="#1F2328">VHDL</text>
+  <text x="85" y="124" font-size="12" fill="#57606A">updated 3mo ago</text>
+  <text x="466" y="124" text-anchor="end" font-size="11.5" font-weight="700" letter-spacing="0.6" fill="#B45309">VIEW REPO &#8594;</text>
+</g>
+</svg>

@@ -14,11 +14,10 @@
 
 <br>
 
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-0077B6?style=flat-square&logo=linkedin&logoColor=white&labelColor=0077B6)](https://linkedin.com/in/cesarreal1)
-<!-- TODO: uncomment and fill in to add email and résumé chips next to LinkedIn.
-[![Email](https://img.shields.io/badge/Email-161B22?style=flat-square&logo=maildotru&logoColor=48CAE4&labelColor=161B22)](mailto:YOUR_EMAIL)
-[![Résumé](https://img.shields.io/badge/R%C3%A9sum%C3%A9-161B22?style=flat-square&logo=readdotcv&logoColor=48CAE4&labelColor=161B22)](YOUR_RESUME_PDF_URL)
--->
+<!-- Link chips are generated: edit LINKS in scripts/build_stats.py, not this block. -->
+<!-- links:start -->
+<a href="https://linkedin.com/in/cesarreal1"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/link-linkedin-dark.svg"><source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/link-linkedin-light.svg"><img width="250" alt="LinkedIn: in/cesarreal1" src="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/link-linkedin-dark.svg"></picture></a>
+<!-- links:end -->
 
 <!-- TODO: uncomment and edit to say what you're looking for.
 <sub>Open to full-time embedded firmware roles starting YOUR_DATE.</sub>
@@ -89,18 +88,14 @@ and an oscilloscope trace.
 
 ## Projects
 
-<!-- TODO: rename each project, link it (repo, write-up, or demo), and add a scope
-     capture, logic-analyzer screenshot, or hardware photo where you have one.
-     Delete any entry that doesn't apply. -->
-
-**Bare-metal protocol drivers** &nbsp;<sub><code>C</code> <code>STM32</code> <code>ARM Cortex-M</code></sub><br>
-I2C, SPI and USART drivers written at the register level, with no HAL, running as non-blocking state machines.
-
-**FPGA SoC design** &nbsp;<sub><code>VHDL</code> <code>Quartus</code> <code>Buildroot</code></sub><br>
-Custom logic in VHDL on a Cyclone V, alongside embedded Linux on the HPS.
-
-**Thread pool in C** &nbsp;<sub><code>C</code> <code>pthreads</code> <code>Linux</code></sub><br>
-Multithreaded work queue for systems programming.
+<!-- Generated from your pinned repos (then most recently pushed public ones) by
+     scripts/build_stats.py. To change what shows, pin different repos on GitHub;
+     to change a tile's text, edit that repo's description. -->
+<div align="center">
+<!-- projects:start -->
+<a href="https://github.com/Cereal9/STM32L4"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/project-1-dark.svg"><source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/project-1-light.svg"><img width="50%" alt="STM32L4: A bare metal programming enviroment for the NUCLEO-L432KC. The goal is to learn how to control a microcontroller closest to the hardware, eventually id like to learn how to use an RTOS like Zephyer or FreeRTOS." src="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/project-1-dark.svg"></picture></a><a href="https://github.com/Cereal9/CSCE-327-Linux-Programming"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/project-2-dark.svg"><source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/project-2-light.svg"><img width="50%" alt="CSCE-327-Linux-Programming: Coursework for CSCE 327 (Linux Programming) — C systems programming covering memory, processes, signals, threads, and sockets. Includes weekly labs (M2–M9) and a final project implementing a multithreaded HTTP proxy server with a worker thread pool." src="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/project-2-dark.svg"></picture></a><br><a href="https://github.com/Cereal9/ELEC-200-Digital-Logic"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/project-3-dark.svg"><source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/project-3-light.svg"><img width="50%" alt="ELEC-200-Digital-Logic: Class projects from digital logic, low level design using intel quartus suite software. Introduced into the math and how signals and logic gates are connected to create modules. Great introduction to FPGA Logic!" src="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/project-3-dark.svg"></picture></a><a href="https://github.com/Cereal9/CSCE-320-Computer-Architecture"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/project-4-dark.svg"><source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/project-4-light.svg"><img width="50%" alt="CSCE-320-Computer-Architecture: Main two assignments from my computer architecture class, we learned how assemble works at the lowest level and also learned MIPS assembly." src="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/project-4-dark.svg"></picture></a>
+<!-- projects:end -->
+</div>
 
 <br>
 

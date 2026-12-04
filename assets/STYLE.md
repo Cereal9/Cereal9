@@ -64,6 +64,8 @@ the two SVG variants, and the card query strings in the README.
 | UART logic capture | `scripts/build_stats.py`, text set by `MESSAGE` | built from these tokens |
 | Current focus | `scripts/build_stats.py`, rows from `FOCUS` (standalone copy not shown) | built from these tokens |
 | Banner | hand-written `assets/banner-*.svg` | built from these tokens |
+| Project tiles | `scripts/build_stats.py` (`project_tile`), pinned repos first, refreshed daily | built from these tokens |
+| Link chips | `scripts/build_stats.py` (`link_chip`), rows from `LINKS` | built from these tokens |
 | Badges | `img.shields.io` | uniform chips, see above |
 
 Every card the README shows is generated inside this repo, which is deliberate.
@@ -71,6 +73,19 @@ Third-party cards (streak stats, activity graph) were removed for that reason: t
 used `github-readme-stats.vercel.app` returns `DEPLOYMENT_PAUSED` and
 `github-profile-trophy.vercel.app` returns `402 Payment Required`, so any card that
 depends on someone else's free Vercel quota can disappear without warning.
+
+## Generated README blocks
+
+An image in a README can carry only one link, so anything clickable is split into
+one image per target: a tile per project, a chip per link. The script writes those
+images and also rewrites the README between `<!-- projects:start/end -->` and
+`<!-- links:start/end -->`, so repo names and URLs follow the data. Don't hand-edit
+inside the markers; change `LINKS`, your pinned repos, or a repo's description.
+
+Tiles sit two to a row at `width="50%"` with no whitespace between them, since one
+space is enough to wrap the second tile. The 10px gap between them is transparent
+padding on each tile's inner side, so the outer edges line up with the full-width
+cards.
 
 ## Motion
 

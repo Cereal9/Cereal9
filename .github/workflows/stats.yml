@@ -1,7 +1,8 @@
 name: Stats
 
-# Rebuilds the stat and language cards with scripts/build_stats.py and commits
-# them back to main, but only when the rendered SVGs actually changed. See the
+# Rebuilds the cards with scripts/build_stats.py and commits them back to main,
+# with the README blocks the script regenerates (project tiles, link chips), but
+# only when something actually changed. See the
 # token-scope note in assets/STYLE.md: the built-in GITHUB_TOKEN sees public
 # repos only, so add a classic PAT as the PROFILE_TOKEN secret to count private
 # work. The script reads GH_TOKEN first, so the fallback below picks it up.
@@ -36,12 +37,12 @@ jobs:
 
       - name: Commit if the numbers moved
         run: |
-          if git diff --quiet -- assets; then
+          if git diff --quiet -- assets README.md && [ -z "$(git ls-files --others --exclude-standard assets)" ]; then
             echo "cards unchanged, nothing to commit"
             exit 0
           fi
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets
+          git add assets README.md
           git commit -m "chore: refresh stat cards"
           git push
