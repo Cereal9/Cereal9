@@ -21,10 +21,14 @@ Gradients move along that ramp only, never across hues.
 
 ## Shape and spacing
 
-- Cards: 1px border, radius 4.5 (matches github-readme-stats defaults)
+- Cards: 1.5px border, radius 14, the same as the banner
 - Banner: radius 14, 5px accent bar on the left edge
 - Card padding: 25px; row rhythm: 25px
-- All stat cards render at `height="165"` so rows line up
+- Card headers: an accent channel chip (`CH1`, `CH2`, ...) then the title in uppercase
+  monospace, 15px, weight 600
+- Full-width cards are 1000 wide so their edges line up with the banner. Smaller cards
+  share a frame (`channels-*.svg`) rather than sitting side by side, because two
+  separate images never line up exactly with the edges of a full-width card
 
 ## Type
 
@@ -49,10 +53,11 @@ the two SVG variants, and the card query strings in the README.
 | Card | Source | Palette control |
 | :--- | :--- | :--- |
 | GitHub stats | `scripts/build_stats.py`, refreshed daily by Actions (not shown in the README) | built from these tokens |
-| Top languages | `scripts/build_stats.py`, refreshed daily by Actions | built from these tokens |
+| Languages + focus panel | `scripts/build_stats.py` (`channels_card`), refreshed daily | built from these tokens |
+| Top languages | `scripts/build_stats.py`, also drawn standalone (not shown in the README) | built from these tokens |
 | Contribution scope | `scripts/build_stats.py`, refreshed daily by Actions | built from these tokens |
 | UART logic capture | `scripts/build_stats.py`, text set by `MESSAGE` | built from these tokens |
-| Current focus | hand-written `assets/focus-*.svg` | built from these tokens |
+| Current focus | `scripts/build_stats.py`, rows from `FOCUS` (standalone copy not shown) | built from these tokens |
 | Banner | hand-written `assets/banner-*.svg` | built from these tokens |
 | Badges | `img.shields.io` | uniform chips, see above |
 

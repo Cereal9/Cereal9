@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Render profile stat cards as SVG in the palette defined by assets/STYLE.md.
 
-Queries the GitHub GraphQL API and writes eight files:
+Queries the GitHub GraphQL API and writes twelve files:
   assets/stats-dark.svg   assets/stats-light.svg
   assets/langs-dark.svg   assets/langs-light.svg
   assets/scope-dark.svg   assets/scope-light.svg   contributions as a scope trace
   assets/logic-dark.svg   assets/logic-light.svg   UART capture spelling MESSAGE
+  assets/focus-dark.svg   assets/focus-light.svg   the FOCUS rows
+  assets/channels-*.svg   languages and focus side by side, used by the README
 
 Set OUT_DIR to write somewhere other than assets/ (handy for previews).
 
@@ -135,16 +137,35 @@ def human(n):
     return str(n)
 
 
-def shell(theme, width, height, title):
+# The small cards sit two to a row under the scope, so each is just under half
+# its width. Every card shares the banner's radius and the scope's header style:
+# an accent channel chip, then the title in uppercase monospace.
+CARD_W, CARD_H, PAD = 490, 170, 28
+
+# Hand-maintained rows for the Current Focus card: (area, detail).
+FOCUS = [
+    ("Firmware", "bare-metal STM32, register level"),
+    ("Protocols", "I2C, SPI, USART from scratch"),
+    ("FPGA", "VHDL, Cyclone V, embedded Linux"),
+    ("Systems", "multithreaded C, thread pools"),
+]
+
+
+def shell(theme, chip, title, width=CARD_W, height=CARD_H, chrome=True):
     t = THEMES[theme]
+    frame = (f'  <rect x="0.75" y="0.75" width="{width - 1.5}" height="{height - 1.5}" '
+             f'rx="14" fill="{t["bg"]}" stroke="{t["border"]}" stroke-width="1.5"/>\n'
+             if chrome else "")
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
-        f'viewBox="0 0 {width} {height}" role="img" aria-label="{title}">\n'
-        f'  <rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="4.5" '
-        f'fill="{t["bg"]}" stroke="{t["border"]}"/>\n'
-        f'  <g font-family="{SANS}">\n'
-        f'    <text x="25" y="34" font-size="18" font-weight="600" '
-        f'fill="{t["title"]}">{title}</text>\n'
+        f'viewBox="0 0 {width} {height}" role="img" aria-label="{title.title()}">\n'
+        + frame +
+        f'  <g font-family="{MONO}" font-size="13">\n'
+        f'    <rect x="{PAD}" y="22" width="40" height="22" rx="4" fill="{t["trace"]}"/>\n'
+        f'    <text x="{PAD + 20}" y="37.5" text-anchor="middle" font-weight="700" '
+        f'fill="{t["bg"]}">{chip}</text>\n'
+        f'    <text x="{PAD + 54}" y="38" font-size="15" font-weight="600" '
+        f'letter-spacing="1" fill="{t["text"]}">{title}</text>\n'
     )
 
 
@@ -155,20 +176,21 @@ def stats_card(theme, s):
         ("Repositories", s["repos"]), ("Stars", s["stars"]),
         ("Pull Requests", s["prs"]), ("Followers", s["followers"]),
     ]
-    svg = shell(theme, 400, 165, "GitHub Stats")
+    svg = shell(theme, "GH", "GITHUB STATS", height=190)
+    col = (CARD_W - 2 * PAD) / 2
     for i, (label, value) in enumerate(cells):
-        x = 25 + (i % 2) * 190
-        y = 70 + (i // 2) * 33
+        x = PAD + (i % 2) * col
+        y = 80 + (i // 2) * 36
         svg += (
-            f'    <text x="{x}" y="{y}" font-size="20" font-weight="600" '
+            f'    <text x="{x:.0f}" y="{y}" font-size="18" font-weight="700" '
             f'fill="{t["text"]}">{human(value)}</text>\n'
-            f'    <text x="{x}" y="{y + 15}" font-size="11" letter-spacing="0.4" '
+            f'    <text x="{x:.0f}" y="{y + 15}" font-size="10.5" letter-spacing="0.6" '
             f'fill="{t["muted"]}">{label.upper()}</text>\n'
         )
     return svg + "  </g>\n</svg>\n"
 
 
-def langs_card(theme, s):
+def langs_card(theme, s, chrome=True):
     t = THEMES[theme]
     total = sum(s["langs"].values()) or 1
     top = s["langs"].most_common(5)
@@ -177,34 +199,71 @@ def langs_card(theme, s):
     if total - shown > 0:
         rows.append(("Other", (total - shown) / total * 100))
 
-    svg = shell(theme, 400, 165, "Top Languages")
-    svg += (f'    <clipPath id="bar-{theme}"><rect x="25" y="50" width="350" '
-            f'height="10" rx="5"/></clipPath>\n')
-    svg += (f'    <rect x="25" y="50" width="350" height="10" rx="5" '
+    bar_w = CARD_W - 2 * PAD
+    col = bar_w / 2
+    svg = shell(theme, "CH2", "TOP LANGUAGES", chrome=chrome)
+    svg += (f'    <clipPath id="bar-{theme}"><rect x="{PAD}" y="62" width="{bar_w}" '
+            f'height="8" rx="4"/></clipPath>\n')
+    svg += (f'    <rect x="{PAD}" y="62" width="{bar_w}" height="8" rx="4" '
             f'fill="{t["track"]}"/>\n    <g clip-path="url(#bar-{theme})">\n')
 
-    offset = 25.0
+    offset = float(PAD)
     for i, (_, pct) in enumerate(rows):
-        seg = 350 * pct / 100
+        seg = bar_w * pct / 100
         color = t["ramp"][i] if i < len(t["ramp"]) else t["muted"]
-        svg += (f'      <rect x="{offset:.1f}" y="50" width="{seg:.1f}" '
-                f'height="10" fill="{color}"/>\n')
+        svg += (f'      <rect x="{offset:.1f}" y="62" width="{seg:.1f}" '
+                f'height="8" fill="{color}"/>\n')
         offset += seg
     svg += "    </g>\n"
 
     for i, (name, pct) in enumerate(rows):
-        x = 25 + (i % 2) * 190
-        y = 92 + (i // 2) * 24
+        x = PAD + (i % 2) * col
+        y = 101 + (i // 2) * 24
         color = t["ramp"][i] if i < len(t["ramp"]) else t["muted"]
         label = name if len(name) <= 12 else name[:12]
         svg += (
-            f'    <rect x="{x}" y="{y - 9}" width="9" height="9" rx="2" fill="{color}"/>\n'
-            f'    <text x="{x + 17}" y="{y}" font-size="13" font-weight="600" '
+            f'    <rect x="{x:.0f}" y="{y - 9}" width="9" height="9" rx="2" fill="{color}"/>\n'
+            f'    <text x="{x + 17:.0f}" y="{y}" font-weight="600" '
             f'fill="{t["text"]}">{label}</text>\n'
-            f'    <text x="{x + 120}" y="{y}" font-size="13" text-anchor="end" '
+            f'    <text x="{x + col - 24:.0f}" y="{y}" text-anchor="end" '
             f'fill="{t["muted"]}">{pct:.1f}%</text>\n'
         )
     return svg + "  </g>\n</svg>\n"
+
+
+def focus_card(theme, chrome=True):
+    t = THEMES[theme]
+    svg = shell(theme, "CH3", "CURRENT FOCUS", chrome=chrome)
+    for i, (area, detail) in enumerate(FOCUS):
+        y = 77 + i * 24
+        svg += (
+            f'    <rect x="{PAD}" y="{y - 9}" width="9" height="9" rx="2" '
+            f'fill="{t["trace"]}" opacity="{1 - i * 0.2:.1f}"/>\n'
+            f'    <text x="{PAD + 17}" y="{y}" font-weight="600" '
+            f'fill="{t["text"]}">{html.escape(area)}</text>\n'
+            f'    <text x="{PAD + 112}" y="{y}" font-size="12.5" '
+            f'fill="{t["muted"]}">{html.escape(detail)}</text>\n'
+        )
+    return svg + "  </g>\n</svg>\n"
+
+
+def channels_card(theme, s):
+    """Languages and focus side by side in one frame, so the row lines up exactly
+    with the full-width scope above it. Each half is the chrome-less small card,
+    nested as its own <svg>."""
+    t = THEMES[theme]
+    W = 2 * CARD_W + 20
+    half = W / 2
+    left = langs_card(theme, s, chrome=False).replace("<svg ", '<svg x="10" ', 1)
+    right = focus_card(theme, chrome=False).replace("<svg ", f'<svg x="{half + 10:.0f}" ', 1)
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{CARD_H}" '
+        f'viewBox="0 0 {W} {CARD_H}" role="img" aria-label="Top languages and current focus">\n'
+        f'  <rect x="0.75" y="0.75" width="{W - 1.5}" height="{CARD_H - 1.5}" rx="14" '
+        f'fill="{t["bg"]}" stroke="{t["border"]}" stroke-width="1.5"/>\n'
+        f'  <line x1="{half}" y1="24" x2="{half}" y2="{CARD_H - 24}" stroke="{t["border"]}"/>\n'
+        + left + right + "</svg>\n"
+    )
 
 
 def nice_div(peak, divisions):
@@ -368,11 +427,12 @@ def uart_bits(byte):
 
 def logic_card(theme):
     """A logic-analyzer capture of a UART line transmitting MESSAGE, with the
-    decoder's annotations drawn above each frame."""
+    decoder's annotations drawn above each frame. No card chrome: it sits on the
+    page background as a strip under the banner, so the two read as one header."""
     t = THEMES[theme]
-    W, H = 1000, 196
-    x0, x1 = 150, 960                        # waveform area
-    hi, lo = 98, 128                         # signal levels
+    W, H = 1000, 118
+    x0, x1 = 132, 976                        # waveform area
+    hi, lo = 42, 68                          # signal levels
     data = MESSAGE.encode("ascii")
     lead, gap = 3, 1                         # idle bits before and between frames
     nbits = lead + len(data) * (10 + gap)
@@ -395,6 +455,7 @@ def logic_card(theme):
     wave = "".join(wave)
 
     span = x1 - x0
+    mid = (hi + lo) / 2
     svg = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" '
         f'viewBox="0 0 {W} {H}" role="img" '
@@ -410,25 +471,17 @@ def logic_card(theme):
         ".cur{display:none}}",
         "</style>",
         "<defs>",
-        f'  <clipPath id="reveal-{theme}"><rect class="rv" x="{x0 - 2}" y="40" '
-        f'width="{span + 4}" height="120"/></clipPath>',
+        f'  <clipPath id="reveal-{theme}"><rect class="rv" x="{x0 - 2}" y="0" '
+        f'width="{span + 4}" height="{lo + 20}"/></clipPath>',
         "</defs>",
-        f'<rect x="0.75" y="0.75" width="{W - 1.5}" height="{H - 1.5}" rx="14" '
-        f'fill="{t["bg"]}" stroke="{t["border"]}" stroke-width="1.5"/>',
         f'<g font-family="{MONO}" font-size="13">',
-        # header
-        f'  <text x="40" y="38" font-size="15" font-weight="600" letter-spacing="1" '
-        f'fill="{t["text"]}">LOGIC CAPTURE</text>',
-        f'  <text x="{x1}" y="38" text-anchor="end" fill="{t["muted"]}">'
-        f'{BAUD} BAUD &#183; 8N1 &#183; ASYNC SERIAL DECODER</text>',
         # channel label
-        f'  <rect x="40" y="{hi - 4}" width="34" height="22" rx="4" fill="{t["trace"]}"/>',
-        f'  <text x="57" y="{hi + 11.5}" text-anchor="middle" font-weight="700" '
+        f'  <rect x="24" y="{mid - 11}" width="34" height="22" rx="4" fill="{t["trace"]}"/>',
+        f'  <text x="41" y="{mid + 4.5}" text-anchor="middle" font-weight="700" '
         f'fill="{t["bg"]}">D0</text>',
-        f'  <text x="84" y="{hi + 11.5}" font-weight="600" fill="{t["text"]}">TX</text>',
-        # lane background
-        f'  <rect x="{x0 - 6}" y="56" width="{span + 12}" height="94" rx="6" '
-        f'fill="{t["screen"]}" stroke="{t["grid"]}"/>',
+        f'  <text x="66" y="{mid + 4.5}" font-weight="600" fill="{t["text"]}">UART</text>',
+        f'  <text x="24" y="{mid + 30}" font-size="10" fill="{t["muted"]}">'
+        f'{BAUD} 8N1</text>',
         f'  <g clip-path="url(#reveal-{theme})">',
     ]
     for start, byte in frames:
@@ -436,34 +489,32 @@ def logic_card(theme):
         ch = chr(byte)
         label = "&#183;" if ch == " " else html.escape(ch)
         svg += [
-            f'    <rect x="{bx + 1:.1f}" y="64" width="{8 * bw - 2:.1f}" height="24" '
-            f'rx="5" fill="{t["trace"]}" fill-opacity="0.16" stroke="{t["trace"]}" '
-            f'stroke-opacity="0.7"/>',
-            f'    <text x="{bx + 4 * bw:.1f}" y="81" text-anchor="middle" font-size="14" '
+            f'    <rect x="{bx + 1:.1f}" y="8" width="{8 * bw - 2:.1f}" height="22" '
+            f'rx="6" fill="{t["trace"]}" fill-opacity="0.14" stroke="{t["trace"]}" '
+            f'stroke-opacity="0.55"/>',
+            f'    <text x="{bx + 4 * bw:.1f}" y="23.5" text-anchor="middle" font-size="13.5" '
             f'font-weight="700" fill="{t["text"]}">{label}</text>',
-            f'    <circle cx="{x0 + (start + 0.5) * bw:.1f}" cy="{lo + 9}" r="2.2" '
-            f'fill="{t["trace"]}"/>',
-            f'    <circle cx="{x0 + (start + 9.5) * bw:.1f}" cy="{hi - 9}" r="2.2" '
-            f'fill="none" stroke="{t["trace"]}"/>',
-            f'    <text x="{bx + 4 * bw:.1f}" y="{lo + 14}" text-anchor="middle" '
-            f'font-size="10" fill="{t["muted"]}">0x{byte:02X}</text>',
+            f'    <text x="{bx + 4 * bw:.1f}" y="{lo + 16}" text-anchor="middle" '
+            f'font-size="9.5" fill="{t["muted"]}">0x{byte:02X}</text>',
         ]
     svg += [
-        f'    <path d="{wave}" fill="none" stroke="{t["trace"]}" stroke-width="2" '
+        f'    <path d="{wave}" fill="none" stroke="{t["trace"]}" stroke-width="1.8" '
         f'stroke-linejoin="round"/>',
         "  </g>",
-        f'  <rect class="cur" x="{x0 - 0.75}" y="56" width="1.5" height="94" '
-        f'fill="{t["beam"]}"/>',
+        f'  <rect class="cur" x="{x0 - 0.75}" y="4" width="1.5" height="{lo - 0}" '
+        f'fill="{t["trace"]}" opacity="0.8"/>',
     ]
     # time ruler, a tick every ten bit periods
+    ry = lo + 26
+    svg.append(f'  <line x1="{x0}" y1="{ry}" x2="{x1}" y2="{ry}" stroke="{t["border"]}"/>')
     for b in range(0, nbits + 1, 10):
         x = x0 + b * bw
-        svg.append(f'  <line x1="{x:.1f}" y1="156" x2="{x:.1f}" y2="162" '
+        svg.append(f'  <line x1="{x:.1f}" y1="{ry}" x2="{x:.1f}" y2="{ry + 4}" '
                    f'stroke="{t["axis"]}"/>')
         if b % 20 == 0:
             us = b * bit_us
-            svg.append(f'  <text x="{x:.1f}" y="178" text-anchor="middle" font-size="10.5" '
-                       f'fill="{t["muted"]}">{us:.0f} µs</text>')
+            svg.append(f'  <text x="{x:.1f}" y="{ry + 16}" text-anchor="middle" '
+                       f'font-size="9.5" fill="{t["muted"]}">{us:.0f} µs</text>')
     svg += ["</g>", "</svg>", ""]
     return "\n".join(svg)
 
@@ -475,6 +526,8 @@ def main():
     for theme in THEMES:
         for name, svg in (("stats", stats_card(theme, s)),
                           ("langs", langs_card(theme, s)),
+                          ("focus", focus_card(theme)),
+                          ("channels", channels_card(theme, s)),
                           ("scope", scope_card(theme, s)),
                           ("logic", logic_card(theme))):
             path = os.path.join(OUT, f"{name}-{theme}.svg")

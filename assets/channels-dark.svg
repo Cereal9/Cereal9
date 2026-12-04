@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="170" viewBox="0 0 1000 170" role="img" aria-label="Top languages and current focus">
+  <rect x="0.75" y="0.75" width="998.5" height="168.5" rx="14" fill="#0D1117" stroke="#21262D" stroke-width="1.5"/>
+  <line x1="500.0" y1="24" x2="500.0" y2="146" stroke="#21262D"/>
+<svg x="10" xmlns="http://www.w3.org/2000/svg" width="490" height="170" viewBox="0 0 490 170" role="img" aria-label="Top Languages">
+  <g font-family="ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13">
+    <rect x="28" y="22" width="40" height="22" rx="4" fill="#48CAE4"/>
+    <text x="48" y="37.5" text-anchor="middle" font-weight="700" fill="#0D1117">CH2</text>
+    <text x="82" y="38" font-size="15" font-weight="600" letter-spacing="1" fill="#C9D1D9">TOP LANGUAGES</text>
+    <clipPath id="bar-dark"><rect x="28" y="62" width="434" height="8" rx="4"/></clipPath>
+    <rect x="28" y="62" width="434" height="8" rx="4" fill="#161B22"/>
+    <g clip-path="url(#bar-dark)">
+      <rect x="28.0" y="62" width="319.1" height="8" fill="#00B4D8"/>
+      <rect x="347.1" y="62" width="31.1" height="8" fill="#48CAE4"/>
+      <rect x="378.2" y="62" width="28.2" height="8" fill="#0077B6"/>
+      <rect x="406.4" y="62" width="18.8" height="8" fill="#90E0EF"/>
+      <rect x="425.2" y="62" width="7.7" height="8" fill="#023E8A"/>
+      <rect x="432.9" y="62" width="29.1" height="8" fill="#8B949E"/>
+    </g>
+    <rect x="28" y="92" width="9" height="9" rx="2" fill="#00B4D8"/>
+    <text x="45" y="101" font-weight="600" fill="#C9D1D9">C</text>
+    <text x="221" y="101" text-anchor="end" fill="#8B949E">73.5%</text>
+    <rect x="245" y="92" width="9" height="9" rx="2" fill="#48CAE4"/>
+    <text x="262" y="101" font-weight="600" fill="#C9D1D9">HTML</text>
+    <text x="438" y="101" text-anchor="end" fill="#8B949E">7.2%</text>
+    <rect x="28" y="116" width="9" height="9" rx="2" fill="#0077B6"/>
+    <text x="45" y="125" font-weight="600" fill="#C9D1D9">Makefile</text>
+    <text x="221" y="125" text-anchor="end" fill="#8B949E">6.5%</text>
+    <rect x="245" y="116" width="9" height="9" rx="2" fill="#90E0EF"/>
+    <text x="262" y="125" font-weight="600" fill="#C9D1D9">Swift</text>
+    <text x="438" y="125" text-anchor="end" fill="#8B949E">4.3%</text>
+    <rect x="28" y="140" width="9" height="9" rx="2" fill="#023E8A"/>
+    <text x="45" y="149" font-weight="600" fill="#C9D1D9">Shell</text>
+    <text x="221" y="149" text-anchor="end" fill="#8B949E">1.8%</text>
+    <rect x="245" y="140" width="9" height="9" rx="2" fill="#8B949E"/>
+    <text x="262" y="149" font-weight="600" fill="#C9D1D9">Other</text>
+    <text x="438" y="149" text-anchor="end" fill="#8B949E">6.7%</text>
+  </g>
+</svg>
+<svg x="510" xmlns="http://www.w3.org/2000/svg" width="490" height="170" viewBox="0 0 490 170" role="img" aria-label="Current Focus">
+  <g font-family="ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13">
+    <rect x="28" y="22" width="40" height="22" rx="4" fill="#48CAE4"/>
+    <text x="48" y="37.5" text-anchor="middle" font-weight="700" fill="#0D1117">CH3</text>
+    <text x="82" y="38" font-size="15" font-weight="600" letter-spacing="1" fill="#C9D1D9">CURRENT FOCUS</text>
+    <rect x="28" y="68" width="9" height="9" rx="2" fill="#48CAE4" opacity="1.0"/>
+    <text x="45" y="77" font-weight="600" fill="#C9D1D9">Firmware</text>
+    <text x="140" y="77" font-size="12.5" fill="#8B949E">bare-metal STM32, register level</text>
+    <rect x="28" y="92" width="9" height="9" rx="2" fill="#48CAE4" opacity="0.8"/>
+    <text x="45" y="101" font-weight="600" fill="#C9D1D9">Protocols</text>
+    <text x="140" y="101" font-size="12.5" fill="#8B949E">I2C, SPI, USART from scratch</text>
+    <rect x="28" y="116" width="9" height="9" rx="2" fill="#48CAE4" opacity="0.6"/>
+    <text x="45" y="125" font-weight="600" fill="#C9D1D9">FPGA</text>
+    <text x="140" y="125" font-size="12.5" fill="#8B949E">VHDL, Cyclone V, embedded Linux</text>
+    <rect x="28" y="140" width="9" height="9" rx="2" fill="#48CAE4" opacity="0.4"/>
+    <text x="45" y="149" font-weight="600" fill="#C9D1D9">Systems</text>
+    <text x="140" y="149" font-size="12.5" fill="#8B949E">multithreaded C, thread pools</text>
+  </g>
+</svg>
+</svg>

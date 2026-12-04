@@ -91,22 +91,28 @@ and an oscilloscope trace.
 
 <!-- TODO: rename each project, link it (repo, write-up, or demo), and add a scope
      capture, logic-analyzer screenshot, or hardware photo where you have one.
-     Delete any row that doesn't apply. -->
+     Delete any entry that doesn't apply. -->
 
-| Project | What it does | Built with |
-| :--- | :--- | :--- |
-| **Bare-metal protocol drivers** | I2C, SPI and USART drivers written at the register level, with no HAL, running as non-blocking state machines | C, STM32, ARM Cortex-M |
-| **FPGA SoC design** | Custom logic in VHDL on a Cyclone V, alongside embedded Linux on the HPS | VHDL, Quartus, Buildroot |
-| **Thread pool in C** | Multithreaded work queue for systems programming | C, pthreads, Linux |
+**Bare-metal protocol drivers** &nbsp;<sub><code>C</code> <code>STM32</code> <code>ARM Cortex-M</code></sub><br>
+I2C, SPI and USART drivers written at the register level, with no HAL, running as non-blocking state machines.
+
+**FPGA SoC design** &nbsp;<sub><code>VHDL</code> <code>Quartus</code> <code>Buildroot</code></sub><br>
+Custom logic in VHDL on a Cyclone V, alongside embedded Linux on the HPS.
+
+**Thread pool in C** &nbsp;<sub><code>C</code> <code>pthreads</code> <code>Linux</code></sub><br>
+Multithreaded work queue for systems programming.
 
 <br>
 
 ## Experience
 
-| Role | Where | When | What |
-| :--- | :--- | :--- | :--- |
-| Engineering Intern | Phase 3D, Chicago IL | 2026 to present | Non-blocking bare-metal STM32 firmware at the register level, concurrent protocol state machines, I2C and USART and SPI written from scratch |
-| Electronics Technician | TBR Electronics, Romeoville IL | 2025 | Signal integrity and hardware debug across 50+ assemblies, 20% better test pass rates, prototype PCB assembly for ITAR-compliant systems |
+**Engineering Intern** · Phase 3D, Chicago IL &nbsp;<sub>2026 to present</sub><br>
+Non-blocking bare-metal STM32 firmware at the register level: concurrent protocol state
+machines, with I2C, USART and SPI written from scratch.
+
+**Electronics Technician** · TBR Electronics, Romeoville IL &nbsp;<sub>2025</sub><br>
+Signal integrity and hardware debug across 50+ assemblies, 20% better test pass rates,
+and prototype PCB assembly for ITAR-compliant systems.
 
 <br>
 
@@ -121,14 +127,9 @@ and an oscilloscope trace.
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/langs-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/langs-light.svg">
-  <img height="165" alt="Top languages" src="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/langs-dark.svg">
-</picture>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/focus-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/focus-light.svg">
-  <img height="165" alt="Current focus" src="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/focus-dark.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/channels-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/channels-light.svg">
+  <img width="100%" alt="Top languages and current focus" src="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/channels-dark.svg">
 </picture>
 
 </div>
