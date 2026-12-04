@@ -4,15 +4,15 @@
     <rect x="28" y="22" width="40" height="22" rx="4" fill="#0077B6"/>
     <text x="48" y="37.5" text-anchor="middle" font-weight="700" fill="#FFFFFF">GH</text>
     <text x="82" y="38" font-size="15" font-weight="600" letter-spacing="1" fill="#1F2328">GITHUB STATS</text>
-    <text x="28" y="80" font-size="18" font-weight="700" fill="#1F2328">30</text>
+    <text x="28" y="80" font-size="18" font-weight="700" fill="#1F2328">200</text>
     <text x="28" y="95" font-size="10.5" letter-spacing="0.6" fill="#57606A">CONTRIBUTIONS</text>
-    <text x="245" y="80" font-size="18" font-weight="700" fill="#1F2328">26</text>
+    <text x="245" y="80" font-size="18" font-weight="700" fill="#1F2328">27</text>
     <text x="245" y="95" font-size="10.5" letter-spacing="0.6" fill="#57606A">COMMITS</text>
-    <text x="28" y="116" font-size="18" font-weight="700" fill="#1F2328">9</text>
+    <text x="28" y="116" font-size="18" font-weight="700" fill="#1F2328">5</text>
     <text x="28" y="131" font-size="10.5" letter-spacing="0.6" fill="#57606A">REPOSITORIES</text>
     <text x="245" y="116" font-size="18" font-weight="700" fill="#1F2328">2</text>
     <text x="245" y="131" font-size="10.5" letter-spacing="0.6" fill="#57606A">STARS</text>
-    <text x="28" y="152" font-size="18" font-weight="700" fill="#1F2328">24</text>
+    <text x="28" y="152" font-size="18" font-weight="700" fill="#1F2328">0</text>
     <text x="28" y="167" font-size="10.5" letter-spacing="0.6" fill="#57606A">PULL REQUESTS</text>
     <text x="245" y="152" font-size="18" font-weight="700" fill="#1F2328">2</text>
     <text x="245" y="167" font-size="10.5" letter-spacing="0.6" fill="#57606A">FOLLOWERS</text>
