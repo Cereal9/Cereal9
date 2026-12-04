@@ -50,6 +50,7 @@ THEMES = {
         "ramp": ["#00B4D8", "#48CAE4", "#0077B6", "#90E0EF", "#023E8A"],
         "screen": "#0A0E13", "grid": "#1B2530", "axis": "#2B3A4A",
         "trace": "#48CAE4", "beam": "#E0F7FC", "glow": 0.75,
+        "hot": "#FFB020",
     },
     "light": {
         "bg": "#FFFFFF", "border": "#D0D7DE", "title": "#0077B6",
@@ -57,6 +58,7 @@ THEMES = {
         "ramp": ["#0077B6", "#00B4D8", "#023E8A", "#48CAE4", "#0096C7"],
         "screen": "#F6F8FA", "grid": "#E3E8EE", "axis": "#C5CED8",
         "trace": "#0077B6", "beam": "#023E8A", "glow": 0.25,
+        "hot": "#B45309",
     },
 }
 
@@ -358,8 +360,8 @@ def scope_card(theme, s):
         f'fill="{t["bg"]}">CH1</text>',
         f'  <text x="{sx + 54}" y="38" font-size="15" font-weight="600" '
         f'letter-spacing="1" fill="{t["text"]}">CONTRIBUTIONS / WEEK</text>',
-        f'  <circle class="run" cx="{sx + sw - 128}" cy="33" r="5" fill="{t["trace"]}"/>',
-        f'  <text x="{sx + sw - 116}" y="38" font-weight="700" fill="{t["trace"]}">RUN</text>',
+        f'  <circle class="run" cx="{sx + sw - 128}" cy="33" r="5" fill="{t["hot"]}"/>',
+        f'  <text x="{sx + sw - 116}" y="38" font-weight="700" fill="{t["hot"]}">RUN</text>',
         f'  <text x="{sx + sw}" y="38" text-anchor="end" fill="{t["muted"]}">52 WEEKS</text>',
         # screen and graticule
         f'  <rect x="{sx}" y="{sy}" width="{sw}" height="{sh}" fill="{t["screen"]}" '
@@ -394,7 +396,7 @@ def scope_card(theme, s):
         f'stroke-width="6" opacity="{t["glow"]}" filter="url(#glow-{theme})"/>',
         f'    <path class="tr" id="trace-{theme}" d="{trace}" pathLength="1000" '
         f'stroke="{t["trace"]}" stroke-width="2"/>',
-        f'    <circle class="beam" r="4" fill="{t["beam"]}">',
+        f'    <circle class="beam" r="4.5" fill="{t["hot"]}">',
         '      <animateMotion dur="7s" repeatCount="indefinite" calcMode="linear" '
         'keyPoints="0;1;1" keyTimes="0;0.6;1">',
         f'        <mpath href="#trace-{theme}"/>',
@@ -404,6 +406,21 @@ def scope_card(theme, s):
         "    </circle>",
         "  </g>",
     ]
+    # amber measurement cursor at the busiest week, shown once the trace lands
+    if peak > 0:
+        pi = weekly.index(peak)
+        px, py = pts[pi]
+        svg += [
+            '  <g class="fill">',
+            f'    <line x1="{sx}" y1="{py:.1f}" x2="{sx + sw}" y2="{py:.1f}" '
+            f'stroke="{t["hot"]}" stroke-dasharray="5 4" opacity="0.7"/>',
+            f'    <path d="M{px:.1f} {py - 7:.1f} l6 7 l-6 7 l-6 -7 Z" fill="{t["hot"]}"/>',
+            f'    <rect x="{sx + sw - 92}" y="{py - 22:.1f}" width="88" height="18" rx="4" '
+            f'fill="{t["hot"]}"/>',
+            f'    <text x="{sx + sw - 48}" y="{py - 9:.1f}" text-anchor="middle" '
+            f'font-size="11.5" font-weight="700" fill="{t["bg"]}">PEAK {peak}</text>',
+            "  </g>",
+        ]
     # measurement bar, like the readouts along the bottom of a real scope
     avg = total / n
     readouts = [
@@ -415,7 +432,8 @@ def scope_card(theme, s):
         x = sx + i * step
         svg.append(f'  <text x="{x:.1f}" y="{base + 30}"><tspan fill="{t["muted"]}">'
                    f'{label}</tspan><tspan dx="8" font-weight="700" '
-                   f'fill="{t["text"]}">{html.escape(value)}</tspan></text>')
+                   f'fill="{t["hot"] if label == "PEAK" else t["text"]}">'
+                   f'{html.escape(value)}</tspan></text>')
     svg += ["</g>", "</svg>", ""]
     return "\n".join(svg)
 
@@ -490,10 +508,10 @@ def logic_card(theme):
         label = "&#183;" if ch == " " else html.escape(ch)
         svg += [
             f'    <rect x="{bx + 1:.1f}" y="8" width="{8 * bw - 2:.1f}" height="22" '
-            f'rx="6" fill="{t["trace"]}" fill-opacity="0.14" stroke="{t["trace"]}" '
-            f'stroke-opacity="0.55"/>',
+            f'rx="6" fill="{t["hot"]}" fill-opacity="0.14" stroke="{t["hot"]}" '
+            f'stroke-opacity="0.6"/>',
             f'    <text x="{bx + 4 * bw:.1f}" y="23.5" text-anchor="middle" font-size="13.5" '
-            f'font-weight="700" fill="{t["text"]}">{label}</text>',
+            f'font-weight="700" fill="{t["hot"]}">{label}</text>',
             f'    <text x="{bx + 4 * bw:.1f}" y="{lo + 16}" text-anchor="middle" '
             f'font-size="9.5" fill="{t["muted"]}">0x{byte:02X}</text>',
         ]
@@ -502,7 +520,7 @@ def logic_card(theme):
         f'stroke-linejoin="round"/>',
         "  </g>",
         f'  <rect class="cur" x="{x0 - 0.75}" y="4" width="1.5" height="{lo - 0}" '
-        f'fill="{t["trace"]}" opacity="0.8"/>',
+        f'fill="{t["hot"]}" opacity="0.9"/>',
     ]
     # time ruler, a tick every ten bit periods
     ry = lo + 26

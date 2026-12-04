@@ -15,9 +15,14 @@ from the tokens below, so generated cards and hand-made SVGs read as one system.
 | Accent | `#00B4D8` | `#0077B6` | titles, rings, markers |
 | Accent light | `#48CAE4` | `#0096C7` | badge logos, highlights |
 | Accent deep | `#023E8A` | `#023E8A` | gradient anchor |
+| Signal (amber) | `#FFB020` | `#B45309` | the few things that should pop: decoded bytes, scope beam and RUN light, peak cursor, banner status dot |
 
 Accent ramp: `#023E8A` to `#0077B6` to `#00B4D8` to `#48CAE4` to `#90E0EF`.
 Gradients move along that ramp only, never across hues.
+
+Amber is the only second hue, and it is rationed: it marks live or measured signal,
+never structure. Chips, borders, traces and headings stay on the blue ramp. If more
+than a handful of amber marks are visible at once, it stops doing its job.
 
 ## Shape and spacing
 
