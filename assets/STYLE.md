@@ -87,7 +87,11 @@ inside the markers: pin different repos, edit `BLURBS`, `LINKS` or `EXTRA_REPOS`
 
 - **Board:** four amber pulses ride the middle trace of each connector on a 2.4s
   SMIL `animateMotion` loop, started at staggered negative times so none park at the
-  origin. The slices stay in step because they load together.
+  origin. Each slice is its own image with its own animation clock, and slices load
+  at slightly different moments, so a pulse must never cross a slice edge. The row
+  cuts (y 190 and 230) keep all of J1/J2's traces in the top-middle slice and J3/J4's
+  in the bottom-middle one, and only those two slices draw pulses (`PULSE_SLICE`).
+  Moving a trace or a cut means checking that rule again.
 - **Scope:** the trace draws in with CSS keyframes and a SMIL beam, 7s loop.
 
 Both hold still under `prefers-reduced-motion`. GitHub strips scripts, so never rely

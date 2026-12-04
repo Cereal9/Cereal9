@@ -302,8 +302,12 @@ def hero_card(theme):
 BOARD_W, BOARD_H = 1000, 420
 # Slice grid: an image carries one link, so the board ships as 3x3 crops of the
 # same drawing and the four corner crops each link to their connector's repo.
+# Separate images keep separate animation clocks, so a pulse must never cross a
+# slice edge or two slices draw it out of step. The row cuts are placed so all of
+# J1/J2's traces sit in the top-middle slice and J3/J4's in the bottom-middle one,
+# and only those two slices draw pulses (see PULSE_SLICE).
 COLS = [(0, 300), (300, 700), (700, 1000)]
-ROWS = [(0, 140), (140, 280), (280, 420)]
+ROWS = [(0, 190), (190, 230), (230, 420)]
 # Connector boxes, J1..J4: top left, top right, bottom left, bottom right.
 CONNECTORS = [(52, 50), (708, 50), (52, 290), (708, 290)]
 CONN_W, CONN_H = 240, 80
@@ -318,6 +322,7 @@ TRACES = [
 ]
 VIAS = [(392, 174), (608, 174), (392, 246), (608, 246)]
 PULSE_BEGIN = ["0s", "-0.6s", "-1.8s", "-1.2s"]   # per connector J1..J4
+PULSE_SLICE = {(0, 1): (0, 1), (2, 1): (2, 3)}    # slice -> connectors it animates
 CONN_PADS = [(292, (74, 86, 98)), (696, (74, 86, 98)),
              (292, (314, 326, 338)), (696, (314, 326, 338))]
 
@@ -347,7 +352,8 @@ def connector(theme, slot, repo):
     ]
 
 
-def board_svg(theme, repos, view=(0, 0, BOARD_W, BOARD_H), label="Circuit board"):
+def board_svg(theme, repos, view=(0, 0, BOARD_W, BOARD_H), label="Circuit board",
+              pulses=(0, 1, 2, 3)):
     """The whole board, cropped to `view` (x, y, w, h). Every slice draws the
     full board, so geometry and animation are written once."""
     t = THEMES[theme]
@@ -377,6 +383,8 @@ def board_svg(theme, repos, view=(0, 0, BOARD_W, BOARD_H), label="Circuit board"
             f'stroke-width="2"/>' for x, y in VIAS]
     out.append(f'<g class="pulse" fill="{t["hot"]}">')
     for j, begin in enumerate(PULSE_BEGIN):
+        if j not in pulses:
+            continue
         out.append(f'  <circle r="3.2"><animateMotion dur="2.4s" '
                    f'repeatCount="indefinite" begin="{begin}">'
                    f'<mpath href="#tr{j + 1}-{theme}"/></animateMotion></circle>')
@@ -426,7 +434,8 @@ def board_slices(theme, repos):
     for r, (y0, y1) in enumerate(ROWS):
         for c, (x0, x1) in enumerate(COLS):
             label = alts.get((r, c), "Circuit board, U1 Cesar Real")
-            out[(r, c)] = board_svg(theme, repos, (x0, y0, x1 - x0, y1 - y0), label)
+            out[(r, c)] = board_svg(theme, repos, (x0, y0, x1 - x0, y1 - y0), label,
+                                    PULSE_SLICE.get((r, c), ()))
     return out
 
 
