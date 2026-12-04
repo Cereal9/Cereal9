@@ -9,7 +9,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/logic-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/logic-light.svg">
-  <img width="100%" alt="Logic analyzer capture of a UART line sending: Hello, I'm Cesar" src="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/logic-dark.svg">
+  <img width="100%" alt="Logic analyzer capture of a UART line sending: CESAR REAL" src="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/logic-dark.svg">
 </picture>
 
 <!-- Link chips are generated: edit LINKS in scripts/build_stats.py, not this block. -->

@@ -7,6 +7,7 @@ Queries the GitHub GraphQL API and writes these files:
   assets/scope-dark.svg   assets/scope-light.svg   contributions as a scope trace
   assets/logic-dark.svg   assets/logic-light.svg   UART capture spelling MESSAGE
   assets/focus-dark.svg   assets/focus-light.svg   the FOCUS rows
+  assets/banner-*.svg     the header; NAME decodes in step with the UART strip
   assets/channels-*.svg   languages and focus side by side, used by the README
   assets/project-N-*.svg  one tile per pinned (or recent) repo
   assets/link-*.svg       one chip per entry in LINKS
@@ -59,8 +60,18 @@ README = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))
 RAW = "https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/"
 
 # What the logic-analyzer card's UART line transmits, one 8N1 frame per character.
-MESSAGE = "Hello, I'm Cesar"
+# The banner's name lights up letter by letter as these bytes arrive, so keep
+# NAME somewhere inside MESSAGE (any case) for the two to line up.
+NAME = "CESAR REAL"
+MESSAGE = NAME
 BAUD = 115200
+
+# Shared clock for the strip and the banner. Both images start their animations
+# when they load, which on a profile page is the same moment, so matching loop
+# length and reveal fraction keeps the banner letters in step with the cursor.
+LOOP_S = 9          # one full capture, seconds
+REVEAL = 0.62       # fraction of the loop the cursor spends sweeping
+LEAD_BITS, GAP_BITS = 3, 1   # idle bits before the first frame and between frames
 
 MONO = ("ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, "
         "'DejaVu Sans Mono', monospace")
@@ -500,7 +511,7 @@ def logic_card(theme):
     x0, x1 = 132, 976                        # waveform area
     hi, lo = 42, 68                          # signal levels
     data = MESSAGE.encode("ascii")
-    lead, gap = 3, 1                         # idle bits before and between frames
+    lead, gap = LEAD_BITS, GAP_BITS
     nbits = lead + len(data) * (10 + gap)
     bw = (x1 - x0) / nbits
     bit_us = 1e6 / BAUD
@@ -527,12 +538,12 @@ def logic_card(theme):
         f'viewBox="0 0 {W} {H}" role="img" '
         f'aria-label="Logic analyzer capture of a UART line sending: {html.escape(MESSAGE)}">',
         "<style>",
-        f"  .rv{{transform-origin:{x0}px 0;animation:rv 9s linear infinite}}",
-        "  .cur{animation:cur 9s linear infinite}",
-        "  @keyframes rv{0%{transform:scaleX(0)}62%,100%{transform:scaleX(1)}}",
+        f"  .rv{{transform-origin:{x0}px 0;animation:rv {LOOP_S}s linear infinite}}",
+        f"  .cur{{animation:cur {LOOP_S}s linear infinite}}",
+        f"  @keyframes rv{{0%{{transform:scaleX(0)}}{REVEAL * 100:g}%,100%{{transform:scaleX(1)}}}}",
         f"  @keyframes cur{{0%{{transform:translateX(0);opacity:1}}"
-        f"62%{{transform:translateX({span}px);opacity:1}}"
-        f"66%,100%{{transform:translateX({span}px);opacity:0}}}}",
+        f"{REVEAL * 100:g}%{{transform:translateX({span}px);opacity:1}}"
+        f"{REVEAL * 100 + 4:g}%,100%{{transform:translateX({span}px);opacity:0}}}}",
         "  @media (prefers-reduced-motion:reduce){.rv{animation:none}"
         ".cur{display:none}}",
         "</style>",
@@ -745,6 +756,106 @@ def update_readme(projects):
         print(f"updated {README}")
 
 
+BANNER = {
+    "dark": {"name": "#E6EDF3", "accent": ("#0077B6", "#00B4D8", "#90E0EF"),
+             "edge": "#00B4D8", "wave": ("#00B4D8", "#00B4D8", "#90E0EF"),
+             "wave_op": (0.85, 0.45, 0.65), "dots": 0.10, "pill_text": "#48CAE4",
+             "tagline": "#6E7681"},
+    "light": {"name": "#1F2328", "accent": ("#023E8A", "#0077B6", "#00B4D8"),
+              "edge": "#0096C7", "wave": ("#0077B6", "#0077B6", "#00B4D8"),
+              "wave_op": (0.8, 0.4, 0.6), "dots": 0.13, "pill_text": "#0077B6",
+              "tagline": "#6E7681"},
+}
+
+
+def arrival_pct(index):
+    """Loop percentage at which the strip's cursor finishes the stop bit of
+    MESSAGE[index], i.e. the moment the decoder could show that byte."""
+    nbits = LEAD_BITS + len(MESSAGE) * (10 + GAP_BITS)
+    end_bit = LEAD_BITS + index * (10 + GAP_BITS) + 10
+    return end_bit / nbits * REVEAL * 100
+
+
+def banner_card(theme):
+    """The header. Each letter of NAME sits dim until the UART strip below
+    delivers its byte, flashes amber, then settles to full brightness."""
+    t, b = THEMES[theme], BANNER[theme]
+    W, H = 1000, 220
+    at = MESSAGE.upper().find(NAME.upper())
+    css = [
+        "<style>",
+        f"  .nm tspan{{fill:{b['name']}}}",
+    ]
+    spans = []
+    for k, ch in enumerate(NAME):
+        if ch == " ":
+            spans.append(" ")
+            continue
+        a = (arrival_pct(at + k) if at >= 0
+             else REVEAL * 100 * (k + 1) / len(NAME))
+        css.append(
+            f"  .l{k}{{animation:l{k} {LOOP_S}s linear infinite}}"
+            f"@keyframes l{k}{{0%,{a - 0.4:.2f}%{{fill:{b['name']};fill-opacity:.28}}"
+            f"{a:.2f}%{{fill:{t['hot']};fill-opacity:1}}"
+            f"{a + 6:.2f}%,100%{{fill:{b['name']};fill-opacity:1}}}}")
+        spans.append(f'<tspan class="l{k}">{html.escape(ch)}</tspan>')
+    css += ["  @media (prefers-reduced-motion:reduce){.nm tspan{animation:none}}",
+            "</style>"]
+    a1, a2, a3 = b["accent"]
+    w1, w2, w3 = b["wave"]
+    o_live, o_ghost, o_dot = b["wave_op"]
+    return "\n".join([
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" '
+        f'viewBox="0 0 {W} {H}" role="img" '
+        f'aria-label="{html.escape(NAME.title())}, Developer, Embedded and Firmware">',
+        *css,
+        "<defs>",
+        f'  <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" '
+        f'stop-color="{a1}"/><stop offset="50%" stop-color="{a2}"/><stop offset="100%" '
+        f'stop-color="{a3}"/></linearGradient>',
+        f'  <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" '
+        f'stop-color="{b["edge"]}"/><stop offset="100%" stop-color="#023E8A"/></linearGradient>',
+        f'  <linearGradient id="wave" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" '
+        f'stop-color="{w1}" stop-opacity="0.12"/><stop offset="45%" stop-color="{w2}" '
+        f'stop-opacity="{o_live}"/><stop offset="100%" stop-color="{w3}" '
+        f'stop-opacity="0.9"/></linearGradient>',
+        f'  <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">'
+        f'<circle cx="1.5" cy="1.5" r="1.1" fill="{w1}" opacity="{b["dots"]}"/></pattern>',
+        f'  <clipPath id="card"><rect x="0.75" y="0.75" width="998.5" height="218.5" '
+        f'rx="14"/></clipPath>',
+        "</defs>",
+        f'<rect x="0.75" y="0.75" width="998.5" height="218.5" rx="14" fill="{t["bg"]}"/>',
+        '<g clip-path="url(#card)">',
+        '  <rect width="1000" height="220" fill="url(#dots)"/>',
+        '  <rect x="0" y="0" width="5" height="220" fill="url(#edge)"/>',
+        '  <g fill="none" stroke-linecap="round" stroke-linejoin="round">',
+        f'    <path d="M646 108 H706 V84 H786 V108 H842 V84 H942" stroke="url(#wave)" '
+        f'stroke-width="2" opacity="{o_ghost}"/>',
+        '    <path d="M646 176 H686 V132 H726 V176 H766 V132 H826 V176 H866 V132 H942" '
+        'stroke="url(#wave)" stroke-width="2.4"/>',
+        "  </g>",
+        f'  <circle cx="942" cy="132" r="3.6" fill="{t["hot"]}"/>',
+        f'  <circle cx="646" cy="176" r="3" fill="{w1}" opacity="{o_dot}"/>',
+        "</g>",
+        f'<rect x="0.75" y="0.75" width="998.5" height="218.5" rx="14" fill="none" '
+        f'stroke="{t["border"]}" stroke-width="1.5"/>',
+        f'<text class="nm" x="60" y="98" font-family="{MONO}" font-size="44" '
+        f'font-weight="700" letter-spacing="3">{"".join(spans)}</text>',
+        '<rect x="60" y="118" width="88" height="3" rx="1.5" fill="url(#accent)"/>',
+        f'<text x="60" y="150" font-family="{MONO}" font-size="16" letter-spacing="1.6" '
+        f'fill="{t["muted"]}">DEVELOPER &#183; EMBEDDED &#183; FIRMWARE</text>',
+        f'<text x="60" y="177" font-family="{SANS}" font-size="14.5" fill="{b["tagline"]}">'
+        f'Bare-metal firmware, FPGAs, and the layer in between.</text>',
+        f'<rect x="784" y="26" width="158" height="30" rx="15" fill="{t["track"]}" '
+        f'stroke="{t["border"]}"/>',
+        f'<circle cx="803" cy="41" r="4" fill="{t["hot"]}"/>',
+        f'<text x="815" y="45.8" font-family="{MONO}" font-size="13.5" textLength="112" '
+        f'lengthAdjust="spacingAndGlyphs" fill="{b["pill_text"]}">github/{USER.lower()}</text>',
+        "</svg>",
+        "",
+    ])
+
+
 def write(name, svg):
     path = os.path.join(OUT, name)
     with open(path, "w") as fh:
@@ -762,7 +873,8 @@ def main():
                           ("focus", focus_card(theme)),
                           ("channels", channels_card(theme, s)),
                           ("scope", scope_card(theme, s)),
-                          ("logic", logic_card(theme))):
+                          ("logic", logic_card(theme)),
+                          ("banner", banner_card(theme))):
             path = os.path.join(OUT, f"{name}-{theme}.svg")
             with open(path, "w") as fh:
                 fh.write(svg)

@@ -64,7 +64,7 @@ the two SVG variants, and the card query strings in the README.
 | Contribution scope | `scripts/build_stats.py`, refreshed daily by Actions | built from these tokens |
 | UART logic capture | `scripts/build_stats.py`, text set by `MESSAGE` | built from these tokens |
 | Current focus | `scripts/build_stats.py`, rows from `FOCUS` (standalone copy not shown) | built from these tokens |
-| Banner | hand-written `assets/banner-*.svg` | built from these tokens |
+| Banner | `scripts/build_stats.py` (`banner_card`), name decodes with the UART strip | built from these tokens |
 | Project tiles | `scripts/build_stats.py` (`project_tile`), pinned repos first, refreshed daily | built from these tokens |
 | Link chips | `scripts/build_stats.py` (`link_chip`), rows from `LINKS` | built from these tokens |
 | Badges | `img.shields.io` | uniform chips, see above |
@@ -94,6 +94,12 @@ The scope and logic cards animate with CSS keyframes (plus one SMIL `animateMoti
 for the scope's beam), which GitHub keeps when it serves an SVG as an image. Both
 loop every 7 to 9 seconds and hold still under `prefers-reduced-motion`. GitHub strips
 scripts, so never rely on JavaScript in a card.
+
+The banner and the UART strip share one clock: `LOOP_S` and `REVEAL` in the
+script. Each letter of `NAME` stays dim until the strip's cursor finishes that
+byte's stop bit, flashes amber, then settles. Separate images can't talk to each
+other, so this works only because both start animating when the page loads. Keep
+`NAME` inside `MESSAGE`, and change timing in those constants, never in one card.
 
 ## Regenerating the stat cards
 

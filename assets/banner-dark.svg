@@ -1,46 +1,41 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="220" viewBox="0 0 1000 220" role="img" aria-label="Cesar Real, Developer, Embedded and Firmware">
-  <defs>
-    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#0077B6"/>
-      <stop offset="50%" stop-color="#00B4D8"/>
-      <stop offset="100%" stop-color="#90E0EF"/>
-    </linearGradient>
-    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#00B4D8"/>
-      <stop offset="100%" stop-color="#023E8A"/>
-    </linearGradient>
-    <linearGradient id="wave" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#00B4D8" stop-opacity="0.12"/>
-      <stop offset="45%" stop-color="#00B4D8" stop-opacity="0.85"/>
-      <stop offset="100%" stop-color="#90E0EF" stop-opacity="0.9"/>
-    </linearGradient>
-    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
-      <circle cx="1.5" cy="1.5" r="1.1" fill="#00B4D8" opacity="0.10"/>
-    </pattern>
-    <clipPath id="card">
-      <rect x="0.75" y="0.75" width="998.5" height="218.5" rx="14"/>
-    </clipPath>
-  </defs>
-
-  <rect x="0.75" y="0.75" width="998.5" height="218.5" rx="14" fill="#0D1117"/>
-  <g clip-path="url(#card)">
-    <rect width="1000" height="220" fill="url(#dots)"/>
-    <rect x="0" y="0" width="5" height="220" fill="url(#edge)"/>
-    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M646 108 H706 V84 H786 V108 H842 V84 H942" stroke="url(#wave)" stroke-width="2" opacity="0.45"/>
-      <path d="M646 176 H686 V132 H726 V176 H766 V132 H826 V176 H866 V132 H942" stroke="url(#wave)" stroke-width="2.4"/>
-    </g>
-    <circle cx="942" cy="132" r="3.6" fill="#FFB020"/>
-    <circle cx="646" cy="176" r="3" fill="#00B4D8" opacity="0.65"/>
+<style>
+  .nm tspan{fill:#E6EDF3}
+  .l0{animation:l0 9s linear infinite}@keyframes l0{0%,6.73%{fill:#E6EDF3;fill-opacity:.28}7.13%{fill:#FFB020;fill-opacity:1}13.13%,100%{fill:#E6EDF3;fill-opacity:1}}
+  .l1{animation:l1 9s linear infinite}@keyframes l1{0%,12.77%{fill:#E6EDF3;fill-opacity:.28}13.17%{fill:#FFB020;fill-opacity:1}19.17%,100%{fill:#E6EDF3;fill-opacity:1}}
+  .l2{animation:l2 9s linear infinite}@keyframes l2{0%,18.80%{fill:#E6EDF3;fill-opacity:.28}19.20%{fill:#FFB020;fill-opacity:1}25.20%,100%{fill:#E6EDF3;fill-opacity:1}}
+  .l3{animation:l3 9s linear infinite}@keyframes l3{0%,24.84%{fill:#E6EDF3;fill-opacity:.28}25.24%{fill:#FFB020;fill-opacity:1}31.24%,100%{fill:#E6EDF3;fill-opacity:1}}
+  .l4{animation:l4 9s linear infinite}@keyframes l4{0%,30.87%{fill:#E6EDF3;fill-opacity:.28}31.27%{fill:#FFB020;fill-opacity:1}37.27%,100%{fill:#E6EDF3;fill-opacity:1}}
+  .l6{animation:l6 9s linear infinite}@keyframes l6{0%,42.95%{fill:#E6EDF3;fill-opacity:.28}43.35%{fill:#FFB020;fill-opacity:1}49.35%,100%{fill:#E6EDF3;fill-opacity:1}}
+  .l7{animation:l7 9s linear infinite}@keyframes l7{0%,48.98%{fill:#E6EDF3;fill-opacity:.28}49.38%{fill:#FFB020;fill-opacity:1}55.38%,100%{fill:#E6EDF3;fill-opacity:1}}
+  .l8{animation:l8 9s linear infinite}@keyframes l8{0%,55.02%{fill:#E6EDF3;fill-opacity:.28}55.42%{fill:#FFB020;fill-opacity:1}61.42%,100%{fill:#E6EDF3;fill-opacity:1}}
+  .l9{animation:l9 9s linear infinite}@keyframes l9{0%,61.05%{fill:#E6EDF3;fill-opacity:.28}61.45%{fill:#FFB020;fill-opacity:1}67.45%,100%{fill:#E6EDF3;fill-opacity:1}}
+  @media (prefers-reduced-motion:reduce){.nm tspan{animation:none}}
+</style>
+<defs>
+  <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#0077B6"/><stop offset="50%" stop-color="#00B4D8"/><stop offset="100%" stop-color="#90E0EF"/></linearGradient>
+  <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#00B4D8"/><stop offset="100%" stop-color="#023E8A"/></linearGradient>
+  <linearGradient id="wave" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#00B4D8" stop-opacity="0.12"/><stop offset="45%" stop-color="#00B4D8" stop-opacity="0.85"/><stop offset="100%" stop-color="#90E0EF" stop-opacity="0.9"/></linearGradient>
+  <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.1" fill="#00B4D8" opacity="0.1"/></pattern>
+  <clipPath id="card"><rect x="0.75" y="0.75" width="998.5" height="218.5" rx="14"/></clipPath>
+</defs>
+<rect x="0.75" y="0.75" width="998.5" height="218.5" rx="14" fill="#0D1117"/>
+<g clip-path="url(#card)">
+  <rect width="1000" height="220" fill="url(#dots)"/>
+  <rect x="0" y="0" width="5" height="220" fill="url(#edge)"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M646 108 H706 V84 H786 V108 H842 V84 H942" stroke="url(#wave)" stroke-width="2" opacity="0.45"/>
+    <path d="M646 176 H686 V132 H726 V176 H766 V132 H826 V176 H866 V132 H942" stroke="url(#wave)" stroke-width="2.4"/>
   </g>
-  <rect x="0.75" y="0.75" width="998.5" height="218.5" rx="14" fill="none" stroke="#21262D" stroke-width="1.5"/>
-
-  <text x="60" y="98" font-family="ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="44" font-weight="700" letter-spacing="3" fill="#E6EDF3">CESAR REAL</text>
-  <rect x="60" y="118" width="88" height="3" rx="1.5" fill="url(#accent)"/>
-  <text x="60" y="150" font-family="ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="16" letter-spacing="1.6" fill="#8B949E">DEVELOPER &#183; EMBEDDED &#183; FIRMWARE</text>
-  <text x="60" y="177" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Ubuntu, Helvetica, Arial, sans-serif" font-size="14.5" fill="#6E7681">Bare-metal firmware, FPGAs, and the layer in between.</text>
-
-  <rect x="784" y="26" width="158" height="30" rx="15" fill="#161B22" stroke="#21262D"/>
-  <circle cx="803" cy="41" r="4" fill="#FFB020"/>
-  <text x="815" y="45.8" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="13.5" textLength="112" lengthAdjust="spacingAndGlyphs" fill="#48CAE4">github/cereal9</text>
+  <circle cx="942" cy="132" r="3.6" fill="#FFB020"/>
+  <circle cx="646" cy="176" r="3" fill="#00B4D8" opacity="0.65"/>
+</g>
+<rect x="0.75" y="0.75" width="998.5" height="218.5" rx="14" fill="none" stroke="#21262D" stroke-width="1.5"/>
+<text class="nm" x="60" y="98" font-family="ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="44" font-weight="700" letter-spacing="3"><tspan class="l0">C</tspan><tspan class="l1">E</tspan><tspan class="l2">S</tspan><tspan class="l3">A</tspan><tspan class="l4">R</tspan> <tspan class="l6">R</tspan><tspan class="l7">E</tspan><tspan class="l8">A</tspan><tspan class="l9">L</tspan></text>
+<rect x="60" y="118" width="88" height="3" rx="1.5" fill="url(#accent)"/>
+<text x="60" y="150" font-family="ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="16" letter-spacing="1.6" fill="#8B949E">DEVELOPER &#183; EMBEDDED &#183; FIRMWARE</text>
+<text x="60" y="177" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Ubuntu, Helvetica, Arial, sans-serif" font-size="14.5" fill="#6E7681">Bare-metal firmware, FPGAs, and the layer in between.</text>
+<rect x="784" y="26" width="158" height="30" rx="15" fill="#161B22" stroke="#21262D"/>
+<circle cx="803" cy="41" r="4" fill="#FFB020"/>
+<text x="815" y="45.8" font-family="ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13.5" textLength="112" lengthAdjust="spacingAndGlyphs" fill="#48CAE4">github/cereal9</text>
 </svg>
