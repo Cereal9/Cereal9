@@ -48,10 +48,11 @@ MAX_PROJECTS = 4
 # Link chips under the banner: (file id, label, handle, url). Each chip is its own
 # image so each one can carry its own link. Add rows to add chips, for example:
 #   ("email", "Email", "you@example.com", "mailto:you@example.com"),
+#   ("linkedin", "LinkedIn", "in/cesarreal1", "https://linkedin.com/in/cesarreal1"),
 #   ("resume", "Resume", "PDF, one page", "https://example.com/resume.pdf"),
-LINKS = [
-    ("linkedin", "LinkedIn", "in/cesarreal1", "https://linkedin.com/in/cesarreal1"),
-]
+# Empty for now: LinkedIn alone repeats the link in the profile sidebar, so chips
+# come back once there are two or three that say something new.
+LINKS = []
 
 README = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                       "README.md")

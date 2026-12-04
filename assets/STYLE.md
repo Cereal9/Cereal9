@@ -45,7 +45,8 @@ than a handful of amber marks are visible at once, it stops doing its job.
 
 Uniform shields.io chips instead of brand colors:
 `style=flat-square`, `labelColor=161B22`, `color=161B22`, `logoColor=48CAE4`.
-The LinkedIn badge is the one filled accent chip, so it reads as the primary action.
+All tech badges sit in one row under About, with no sub-headings. Contact links
+are link chips (see below), not badges.
 
 ## Theme handling
 
