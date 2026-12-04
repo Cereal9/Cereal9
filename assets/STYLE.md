@@ -50,6 +50,8 @@ the two SVG variants, and the card query strings in the README.
 | :--- | :--- | :--- |
 | GitHub stats | `scripts/build_stats.py`, refreshed daily by Actions (not shown in the README) | built from these tokens |
 | Top languages | `scripts/build_stats.py`, refreshed daily by Actions | built from these tokens |
+| Contribution scope | `scripts/build_stats.py`, refreshed daily by Actions | built from these tokens |
+| UART logic capture | `scripts/build_stats.py`, text set by `MESSAGE` | built from these tokens |
 | Current focus | hand-written `assets/focus-*.svg` | built from these tokens |
 | Banner | hand-written `assets/banner-*.svg` | built from these tokens |
 | Badges | `img.shields.io` | uniform chips, see above |
@@ -59,6 +61,13 @@ Third-party cards (streak stats, activity graph) were removed for that reason: t
 used `github-readme-stats.vercel.app` returns `DEPLOYMENT_PAUSED` and
 `github-profile-trophy.vercel.app` returns `402 Payment Required`, so any card that
 depends on someone else's free Vercel quota can disappear without warning.
+
+## Motion
+
+The scope and logic cards animate with CSS keyframes (plus one SMIL `animateMotion`
+for the scope's beam), which GitHub keeps when it serves an SVG as an image. Both
+loop every 7 to 9 seconds and hold still under `prefers-reduced-motion`. GitHub strips
+scripts, so never rely on JavaScript in a card.
 
 ## Regenerating the stat cards
 

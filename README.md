@@ -6,7 +6,13 @@
   <img alt="Cesar Real, Developer, Systems and Embedded" src="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/banner-dark.svg" width="100%">
 </picture>
 
-<br><br>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/logic-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/logic-light.svg">
+  <img width="100%" alt="Logic analyzer capture of a UART line sending: Hello, I'm Cesar" src="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/logic-dark.svg">
+</picture>
+
+<br>
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-0077B6?style=flat-square&logo=linkedin&logoColor=white&labelColor=0077B6)](https://linkedin.com/in/cesarreal1)
 <!-- TODO: uncomment and fill in to add email and résumé chips next to LinkedIn.
@@ -107,6 +113,12 @@ and an oscilloscope trace.
 ## Stats
 
 <div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/scope-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/scope-light.svg">
+  <img width="100%" alt="Oscilloscope trace of weekly GitHub contributions over the last year" src="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/scope-dark.svg">
+</picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Cereal9/Cereal9/main/assets/langs-dark.svg">
