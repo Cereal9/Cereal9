@@ -377,7 +377,7 @@ def board_svg(theme, repos, view=(0, 0, BOARD_W, BOARD_H), label="Circuit board"
             f'stroke-width="2"/>' for x, y in VIAS]
     out.append(f'<g class="pulse" fill="{t["hot"]}">')
     for j, begin in enumerate(PULSE_BEGIN):
-        out.append(f'  <circle r="3.2" cx="-20" cy="-20"><animateMotion dur="2.4s" '
+        out.append(f'  <circle r="3.2"><animateMotion dur="2.4s" '
                    f'repeatCount="indefinite" begin="{begin}">'
                    f'<mpath href="#tr{j + 1}-{theme}"/></animateMotion></circle>')
     out.append("</g>")
