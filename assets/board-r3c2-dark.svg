@@ -60,7 +60,7 @@
   <rect x="708.75" y="290.75" width="238.5" height="78.5" rx="8" fill="#0D1117" stroke="#2B3A4A" stroke-width="1.5"/>
   <rect x="722" y="301" width="24" height="16" rx="4" fill="#48CAE4"/>
   <text x="734" y="313" text-anchor="middle" font-size="11" font-weight="700" fill="#0D1117">J4</text>
-  <text x="754" y="313" font-size="11" fill="#8B949E">ASM · 3mo</text>
+  <text x="754" y="313" font-size="11" fill="#8B949E">ASM · 4mo</text>
   <text x="934" y="313" text-anchor="end" font-size="12" font-weight="700" fill="#FFB020">&#8594;</text>
   <text x="722" y="337" font-size="11.5" font-weight="700" fill="#E6EDF3">CSCE-320-Computer-Architecture</text>
   <text x="722" y="356" font-size="11" fill="#8B949E">MIPS at the lowest level</text>
