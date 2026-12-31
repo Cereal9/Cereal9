@@ -88,9 +88,9 @@ MEMORY = [
 # the amber reference.
 BOM = [
     ("U2", "Phase 3D · 2026 →",
-     "Engineering intern, Chicago IL. Non-blocking bare-metal STM32; concurrent "
+     "Embedded Software Engineer, Chicago IL. Non-blocking bare-metal STM32; concurrent "
      "I2C, USART, SPI state machines from scratch.", True),
-    ("U3", "TBR Electronics · 2025",
+    ("U3", "TBR Electronics · 2024, 2025",
      "Electronics technician, Romeoville IL. Signal integrity on 50+ assemblies, "
      "+20% test pass rate, ITAR prototypes.", False),
     ("U4", "North Central College",
